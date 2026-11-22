@@ -54,15 +54,29 @@ main() {
     ayarlari_yukle
     log_yaz "BILGI" "Çalıştırıldı: $*"
 
+    # Ağ işlemi yapan parametreler önce bağımlılıkları kontrol eder;
+    # arayüz kipleri ayrıca kendi araçlarını ister.
     case "$1" in
-        --gui)          henuz_hazir_degil "$1" "Faz 5" ;;
-        --tui)          henuz_hazir_degil "$1" "Faz 4" ;;
-        --bilgi)        henuz_hazir_degil "$1" "Faz 2" ;;
-        --kontrol)      henuz_hazir_degil "$1" "Faz 2" ;;
-        --portlar)      henuz_hazir_degil "$1" "Faz 2" ;;
-        --rapor)        henuz_hazir_degil "$1" "Faz 3" ;;
-        --cron-ekle)    henuz_hazir_degil "$1" "Faz 3" ;;
-        --cron-kaldir)  henuz_hazir_degil "$1" "Faz 3" ;;
+        --gui)
+            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" zenity
+            henuz_hazir_degil "$1" "Faz 5"
+            ;;
+        --tui)
+            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" whiptail
+            henuz_hazir_degil "$1" "Faz 4"
+            ;;
+        --bilgi|--kontrol|--portlar)
+            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}"
+            henuz_hazir_degil "$1" "Faz 2"
+            ;;
+        --rapor)
+            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}"
+            henuz_hazir_degil "$1" "Faz 3"
+            ;;
+        --cron-ekle|--cron-kaldir)
+            bagimlilik_kontrol crontab
+            henuz_hazir_degil "$1" "Faz 3"
+            ;;
         --ayarlar)      ayarlari_goster ;;
         -h|--yardim)    kullanim_goster ;;
         -v|--surum)     echo "Pardus Ağ Tanılama Aracı $SURUM" ;;

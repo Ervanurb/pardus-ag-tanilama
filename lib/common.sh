@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Ortak yardımcı fonksiyonlar: günlük (log) tutma, hata mesajları, ayar okuma.
+# Ortak yardımcı fonksiyonlar: günlük (log) tutma, hata mesajları, ayar okuma,
+# bağımlılık ve yetki kontrolleri.
 # Bu dosya doğrudan çalıştırılmaz, agtani.sh tarafından source edilir.
 
 # Çıkış kodları
@@ -129,4 +130,54 @@ ayarlari_goster() {
     for anahtar in "${AYAR_ANAHTARLARI[@]}"; do
         printf '%-16s %s\n' "$anahtar" "${!anahtar}"
     done
+}
+
+# Komut adı -> Pardus (Debian) paket adı. Eksik bağımlılık mesajında kurulum komutu için kullanılır.
+declare -A PAKET_ADI=(
+    [ip]=iproute2
+    [ss]=iproute2
+    [ping]=iputils-ping
+    [host]=bind9-dnsutils
+    [dig]=bind9-dnsutils
+    [nc]=netcat-openbsd
+    [whiptail]=whiptail
+    [zenity]=zenity
+    [crontab]=cron
+)
+
+# Her kipte gereken ağ komutları
+TEMEL_KOMUTLAR=(ip ss ping host nc)
+
+# Verilen komutların sistemde olup olmadığını kontrol eder.
+# Eksik varsa hangi paketin kurulacağını söyleyip çıkar.
+# Kullanım: bagimlilik_kontrol <komut...>
+bagimlilik_kontrol() {
+    local eksikler=() komut paketler
+
+    for komut in "$@"; do
+        if ! command -v "$komut" >/dev/null 2>&1; then
+            eksikler+=("$komut")
+        fi
+    done
+
+    if [[ ${#eksikler[@]} -gt 0 ]]; then
+        paketler="$(for komut in "${eksikler[@]}"; do echo "${PAKET_ADI[$komut]:-$komut}"; done \
+                    | sort -u | tr '\n' ' ')"
+        hata_ver "Eksik bağımlılık: ${eksikler[*]}. Kurmak için: sudo apt install ${paketler% }" \
+            "$KOD_EKSIK_BAGIMLILIK"
+    fi
+}
+
+# Betik root yetkisiyle mi çalışıyor?
+root_mu() {
+    [[ $EUID -eq 0 ]]
+}
+
+# Root yetkisi zorunlu olan işlemlerden önce çağrılır.
+# Kullanım: root_gerekli <işlem açıklaması>
+root_gerekli() {
+    if ! root_mu; then
+        hata_ver "'$1' işlemi için root yetkisi gerekiyor. Şöyle çalıştırın: sudo $(basename "$0") ..." \
+            "$KOD_YETKI_YOK"
+    fi
 }
