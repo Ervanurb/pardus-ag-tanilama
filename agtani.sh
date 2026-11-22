@@ -11,6 +11,9 @@ set -o pipefail
 PROJE_DIZINI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SURUM="0.1.0"
 
+# shellcheck source=lib/common.sh
+source "$PROJE_DIZINI/lib/common.sh"
+
 # Kullanım bilgisini ekrana yazar
 kullanim_goster() {
     cat <<EOF
@@ -38,15 +41,16 @@ EOF
 
 # Henüz yazılmamış işlemler için geçici mesaj
 henuz_hazir_degil() {
-    echo "'$1' işlemi henüz eklenmedi ($2)." >&2
-    exit 1
+    hata_ver "'$1' işlemi henüz eklenmedi ($2)."
 }
 
 main() {
     if [[ $# -eq 0 ]]; then
         kullanim_goster
-        exit 2
+        exit "$KOD_HATALI_GIRDI"
     fi
+
+    log_yaz "BILGI" "Çalıştırıldı: $*"
 
     case "$1" in
         --gui)          henuz_hazir_degil "$1" "Faz 5" ;;
@@ -60,9 +64,8 @@ main() {
         -h|--yardim)    kullanim_goster ;;
         -v|--surum)     echo "Pardus Ağ Tanılama Aracı $SURUM" ;;
         *)
-            echo "HATA: Bilinmeyen parametre: $1" >&2
-            echo "Kullanılabilir parametreler için: $(basename "$0") --yardim" >&2
-            exit 2
+            hata_ver "Bilinmeyen parametre: $1. Kullanılabilir parametreler için: $(basename "$0") --yardim" \
+                "$KOD_HATALI_GIRDI"
             ;;
     esac
 }
