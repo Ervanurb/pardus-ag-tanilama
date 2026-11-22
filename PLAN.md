@@ -58,13 +58,13 @@ o tablo en son (Faz 6) doldurulur.
 
 ## Fazlar
 
-### Faz 1 — İskelet ve ortak altyapı
-- [ ] Repo, `.gitattributes` (LF satır sonu), `.gitignore`
-- [ ] Plan ve README taslağı
-- [ ] `agtani.sh`: parametreleri `case` ile ayrıştırma, yardım ve sürüm
-- [ ] `log_yaz`: tarihli günlük, `hata_ver`: anlaşılır hata ve çıkış kodu
-- [ ] `agtani.conf` okuma, `AGTANI_*` ortam değişkenleriyle ezme, değer doğrulama
-- [ ] Bağımlılık kontrolü (eksik komut için Pardus paket adı), root yetkisi kontrolü
+### Faz 1 — İskelet ve ortak altyapı ✅
+- [x] Repo, `.gitattributes` (LF satır sonu), `.gitignore`
+- [x] Plan ve README taslağı
+- [x] `agtani.sh`: parametreleri `case` ile ayrıştırma, yardım ve sürüm
+- [x] `log_yaz`: tarihli günlük, `hata_ver`: anlaşılır hata ve çıkış kodu
+- [x] `agtani.conf` okuma, `AGTANI_*` ortam değişkenleriyle ezme, değer doğrulama
+- [x] Bağımlılık kontrolü (eksik komut için Pardus paket adı), root yetkisi kontrolü
 
 ### Faz 2 — Çekirdek ağ işlevleri (`lib/core.sh`)
 - [ ] Ağ bilgileri: IP adresleri, ağ geçidi, DNS sunucuları
