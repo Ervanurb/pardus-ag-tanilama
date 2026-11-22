@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+#
+# Pardus Ağ Tanılama Aracı - giriş noktası
+#
+# Parametreleri ayrıştırır ve istenen kipi (GUI, TUI, CLI) başlatır.
+# Asıl işi yapan fonksiyonlar lib/ altındadır; bu dosya yalnızca yönlendirir.
+
+set -o pipefail
+
+# Cron'dan çalıştırıldığında da doğru yolları bulmak için betiğin bulunduğu dizin
+PROJE_DIZINI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SURUM="0.1.0"
+
+# Kullanım bilgisini ekrana yazar
+kullanim_goster() {
+    cat <<EOF
+Pardus Ağ Tanılama Aracı $SURUM
+
+Kullanım: $(basename "$0") <parametre>
+
+Kipler:
+  --gui                 Grafik arayüzü (Zenity) açar
+  --tui                 Terminal arayüzünü (whiptail) açar
+
+Komut satırı işlemleri:
+  --bilgi               IP adresi, ağ geçidi ve DNS bilgilerini gösterir
+  --kontrol [dosya]     Sunucu listesini kontrol eder (ping, DNS, port)
+  --portlar             Dinlenen portları ve programları listeler
+  --rapor               Kontrol sonuçlarını rapor dosyasına yazar
+  --cron-ekle <dakika>  Rapor üretimini belirtilen aralıkla cron'a ekler
+  --cron-kaldir         Rapor görevini cron'dan kaldırır
+
+Diğer:
+  -h, --yardim          Bu yardımı gösterir
+  -v, --surum           Sürüm bilgisini gösterir
+EOF
+}
+
+# Henüz yazılmamış işlemler için geçici mesaj
+henuz_hazir_degil() {
+    echo "'$1' işlemi henüz eklenmedi ($2)." >&2
+    exit 1
+}
+
+main() {
+    if [[ $# -eq 0 ]]; then
+        kullanim_goster
+        exit 2
+    fi
+
+    case "$1" in
+        --gui)          henuz_hazir_degil "$1" "Faz 5" ;;
+        --tui)          henuz_hazir_degil "$1" "Faz 4" ;;
+        --bilgi)        henuz_hazir_degil "$1" "Faz 2" ;;
+        --kontrol)      henuz_hazir_degil "$1" "Faz 2" ;;
+        --portlar)      henuz_hazir_degil "$1" "Faz 2" ;;
+        --rapor)        henuz_hazir_degil "$1" "Faz 3" ;;
+        --cron-ekle)    henuz_hazir_degil "$1" "Faz 3" ;;
+        --cron-kaldir)  henuz_hazir_degil "$1" "Faz 3" ;;
+        -h|--yardim)    kullanim_goster ;;
+        -v|--surum)     echo "Pardus Ağ Tanılama Aracı $SURUM" ;;
+        *)
+            echo "HATA: Bilinmeyen parametre: $1" >&2
+            echo "Kullanılabilir parametreler için: $(basename "$0") --yardim" >&2
+            exit 2
+            ;;
+    esac
+}
+
+main "$@"
