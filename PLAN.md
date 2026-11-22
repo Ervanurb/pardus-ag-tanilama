@@ -1,0 +1,115 @@
+# Proje Planı — Pardus Ağ Tanılama Aracı
+
+BLM0365 Linux Araçları ve Kabuk Programlama, 2026-2027 Güz dönemi projesi.
+Seçilen modül: **3.6 Ağ Tanılama Aracı**.
+
+Bu dosya geliştirme planıdır. Fazlar tamamlandıkça işaretlenir, yeni fikirler en alttaki
+"Sonra eklenecekler" bölümüne yazılır.
+
+## Hedef
+
+Pardus üzerinde çalışan, Bash ile yazılmış bir ağ tanılama aracı. Asıl işi yapan fonksiyonlar
+tek bir yerde (`lib/`) durur; GUI (Zenity), TUI (whiptail) ve CLI kipleri bu fonksiyonları çağırır.
+Aynı işi yapan kod üç kez yazılmaz.
+
+## Klasör yapısı
+
+```
+pardus-ag-tanilama/
+├─ agtani.sh          # giriş noktası, parametreleri ayrıştırır, kipi seçer
+├─ agtani.conf        # ayarlar (ortam değişkenleri AGTANI_<AYAR> ile ezilebilir)
+├─ sunucular.txt      # kontrol edilecek sunucu listesi (Faz 2)
+├─ lib/
+│  ├─ common.sh       # log, hata, ayar okuma, bağımlılık ve yetki kontrolü
+│  ├─ core.sh         # ağ işlevleri (Faz 2)
+│  └─ cron.sh         # cron'a ekleme / kaldırma (Faz 3)
+├─ ui/
+│  ├─ tui.sh          # whiptail ekranları (Faz 4)
+│  └─ gui.sh          # Zenity ekranları (Faz 5)
+├─ logs/              # çalışma günlüğü (repoya girmez)
+├─ raporlar/          # üretilen raporlar (repoya girmez)
+└─ docs/              # ekran görüntüleri
+```
+
+## Asgari modül işlevleri (doküman 3.6)
+
+- [ ] IP adresi, ağ geçidi ve DNS bilgilerini gösterme
+- [ ] Sunucu listesi için erişilebilirlik (`ping`), isim çözümleme (`host`, `dig`) ve port (`nc`) kontrolü
+- [ ] Dinlenen portları ve bunları kullanan programları listeleme (`ss`)
+- [ ] Rapor: kontrol sonuçlarının başarılı / başarısız olarak özetlenmesi
+
+## Zorunlu özellikler (doküman bölüm 4)
+
+| No | Özellik | Nerede karşılanacak | Durum |
+| --- | --- | --- | --- |
+| 1 | Üç çalışma kipi (GUI, TUI, CLI), parametreyle seçim | `agtani.sh` (case), `ui/` | [ ] |
+| 2 | Cron ile zamanlama (ekle / kaldır) | `lib/cron.sh` | [ ] |
+| 3 | Tarihli log (`>>` ve `2>>`) | `lib/common.sh` → `log_yaz` | [ ] |
+| 4 | En az 3 fonksiyon | bütün dosyalar | [ ] |
+| 5 | `if`, `case`, döngü | `agtani.sh`, `lib/common.sh` | [ ] |
+| 6 | Bash dizisi | `lib/common.sh` (ayar anahtarları, bağımlılıklar) | [ ] |
+| 7 | En az 3 komutluk pipe zinciri | `lib/core.sh` (port listesi) | [ ] |
+| 8 | Düzenli ifade (grep / sed / awk) | `lib/common.sh` (ayar satırları, sayı doğrulama), `lib/core.sh` | [ ] |
+| 9 | Ayar dosyası / ortam değişkeni | `agtani.conf`, `ayarlari_yukle` | [ ] |
+| 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | `lib/common.sh` | [ ] |
+
+README'deki son tabloda dosya **ve satır numarası** istenir; satırlar kod değiştikçe kaydığı için
+o tablo en son (Faz 6) doldurulur.
+
+## Fazlar
+
+### Faz 1 — İskelet ve ortak altyapı
+- [ ] Repo, `.gitattributes` (LF satır sonu), `.gitignore`
+- [ ] Plan ve README taslağı
+- [ ] `agtani.sh`: parametreleri `case` ile ayrıştırma, yardım ve sürüm
+- [ ] `log_yaz`: tarihli günlük, `hata_ver`: anlaşılır hata ve çıkış kodu
+- [ ] `agtani.conf` okuma, `AGTANI_*` ortam değişkenleriyle ezme, değer doğrulama
+- [ ] Bağımlılık kontrolü (eksik komut için Pardus paket adı), root yetkisi kontrolü
+
+### Faz 2 — Çekirdek ağ işlevleri (`lib/core.sh`)
+- [ ] Ağ bilgileri: IP adresleri, ağ geçidi, DNS sunucuları
+- [ ] Tek sunucu kontrolü: ping, isim çözümleme, port
+- [ ] Sunucu listesi dosyasını okuyup her satırı kontrol etme (`while read`)
+- [ ] Dinlenen portlar ve programlar (`ss -tulnp | awk | sed | sort`), root değilse uyarı
+- [ ] Komut hatalarını `2>>` ile log dosyasına yazma
+- [ ] Girdi doğrulama: IP, alan adı, port numarası (regex)
+
+### Faz 3 — CLI kipi, rapor ve cron
+- [ ] `--bilgi`, `--kontrol [dosya]`, `--portlar` CLI çıktıları
+- [ ] `--rapor`: başarılı / başarısız özet tablo, tarihli dosya adıyla `raporlar/` altına
+- [ ] `--cron-ekle <dakika>` ve `--cron-kaldir` (aynı satır iki kez eklenmez)
+- [ ] Cron ortamında çalışma (mutlak yollar, PATH)
+
+### Faz 4 — TUI (whiptail)
+- [ ] Ana menü
+- [ ] Ağ bilgileri, sunucu kontrolü, port listesi ekranları
+- [ ] Rapor ve cron ayar ekranları
+- [ ] Hataların whiptail kutusunda gösterilmesi
+
+### Faz 5 — GUI (Zenity)
+- [ ] Ana menü
+- [ ] Ekranlar (TUI ile aynı core fonksiyonlarını kullanır)
+- [ ] Uzun işlemlerde ilerleme penceresi
+- [ ] Hataların Zenity hata penceresinde gösterilmesi
+
+### Faz 6 — Test ve dokümantasyon
+- [ ] Pardus sanal makinede bütün kiplerin uçtan uca testi
+- [ ] ShellCheck uyarılarının giderilmesi
+- [ ] README: tanıtım, kurulum, bağımlılıklar, ekran görüntüleri, zorunlu özellikler tablosu (satır numaralı)
+- [ ] En az 3 dakikalık sesli YouTube videosu, bağlantısı README'ye
+
+## Commit kuralları
+
+- Her anlamlı adımdan sonra commit atılır; commit'ler günlere yayılır.
+- Mesaj o adımda ne yapıldığını anlatır. Örnek: `Sunucu listesindeki her satır için ping kontrolü eklendi`.
+- "update", "düzeltme", "son hali" gibi mesajlar kullanılmaz.
+
+## Sonra eklenecekler
+
+Zorunlu maddeler bittikten sonra değerlendirilecek fikirler:
+
+- İnternet sorunu tanılama sihirbazı (arayüz → ağ geçidi → dış IP → DNS adım adım)
+- Son raporu bir öncekiyle karşılaştırıp değişen sunucuları bildirme
+- Ping gecikmesi istatistikleri (ortalama / en düşük / en yüksek), eşik aşılınca "yavaş"
+- İzin verilen port listesi dışında dinlenen port için uyarı
+- Cron'da sunucu düşerse `notify-send` ile bildirim
