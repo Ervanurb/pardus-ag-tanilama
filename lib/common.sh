@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Ortak yardımcı fonksiyonlar: günlük (log) tutma ve hata mesajları.
+# Ortak yardımcı fonksiyonlar: günlük (log) tutma, hata mesajları, ayar okuma.
 # Bu dosya doğrudan çalıştırılmaz, agtani.sh tarafından source edilir.
 
 # Çıkış kodları
@@ -8,8 +8,17 @@ readonly KOD_HATALI_GIRDI=2
 readonly KOD_EKSIK_BAGIMLILIK=3
 readonly KOD_YETKI_YOK=4
 
-# Varsayılan log dosyası; ayar dosyası ve ortam değişkeni bunu değiştirebilir
+# Varsayılan ayarlar. Öncelik sırası: varsayılan < agtani.conf < AGTANI_<AYAR> ortam değişkeni
 LOG_DOSYASI="$PROJE_DIZINI/logs/agtani.log"
+RAPOR_DIZINI="$PROJE_DIZINI/raporlar"
+SUNUCU_LISTESI="$PROJE_DIZINI/sunucular.txt"
+ZAMAN_ASIMI=3
+PING_SAYISI=3
+
+# Ayar dosyasında ve ortam değişkenlerinde kabul edilen anahtarlar
+AYAR_ANAHTARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI ZAMAN_ASIMI PING_SAYISI)
+# Bu anahtarlar dosya yoludur; göreli yazılırsa proje dizinine göre çözülür
+YOL_AYARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI)
 
 # Log dosyasına tarihli bir satır ekler.
 # Kullanım: log_yaz <SEVİYE> <mesaj...>   (SEVİYE: BILGI, UYARI, HATA)
@@ -41,4 +50,83 @@ hata_ver() {
 uyari_ver() {
     echo "UYARI: $1" >&2
     log_yaz "UYARI" "$1"
+}
+
+# Değerin pozitif bir tam sayı olup olmadığını kontrol eder.
+sayi_mi() {
+    [[ "$1" =~ ^[1-9][0-9]*$ ]]
+}
+
+# Değer dizide var mı? Kullanım: dizide_var_mi <değer> <dizi elemanları...>
+dizide_var_mi() {
+    local aranan="$1"
+    shift
+    local eleman
+    for eleman in "$@"; do
+        [[ "$eleman" == "$aranan" ]] && return 0
+    done
+    return 1
+}
+
+# Tek bir ayarı doğrulayıp ilgili değişkene atar.
+# Kullanım: ayar_ata <anahtar> <değer> <kaynak açıklaması>
+ayar_ata() {
+    local anahtar="$1" deger="$2" kaynak="$3"
+
+    if ! dizide_var_mi "$anahtar" "${AYAR_ANAHTARLARI[@]}"; then
+        uyari_ver "Bilinmeyen ayar atlandı ($kaynak): $anahtar"
+        return 1
+    fi
+
+    case "$anahtar" in
+        ZAMAN_ASIMI|PING_SAYISI)
+            if ! sayi_mi "$deger"; then
+                uyari_ver "$anahtar pozitif bir tam sayı olmalı ($kaynak): '$deger'. Varsayılan kullanılıyor: ${!anahtar}"
+                return 1
+            fi
+            ;;
+    esac
+
+    # Göreli yolları proje dizinine göre çöz (cron farklı dizinden çalıştırır)
+    if dizide_var_mi "$anahtar" "${YOL_AYARLARI[@]}" && [[ "$deger" != /* ]]; then
+        deger="$PROJE_DIZINI/$deger"
+    fi
+
+    printf -v "$anahtar" '%s' "$deger"
+}
+
+# Ayarları önce ayar dosyasından, sonra ortam değişkenlerinden yükler.
+# Ayar dosyası AGTANI_AYAR ortam değişkeniyle değiştirilebilir.
+ayarlari_yukle() {
+    local ayar_dosyasi="${AGTANI_AYAR:-$PROJE_DIZINI/agtani.conf}"
+    local anahtar deger ortam_adi
+
+    if [[ -r "$ayar_dosyasi" ]]; then
+        # Yalnızca ANAHTAR=değer biçimindeki satırlar okunur; yorumlar ve boş satırlar atlanır.
+        # Değerin başındaki/sonundaki boşluk ve tırnaklar sed ile temizlenir.
+        while IFS='=' read -r anahtar deger; do
+            ayar_ata "$anahtar" "$deger" "$(basename "$ayar_dosyasi")"
+        done < <(grep -E '^[[:space:]]*[A-Z_]+[[:space:]]*=' "$ayar_dosyasi" \
+                 | sed -E 's/^[[:space:]]*([A-Z_]+)[[:space:]]*=[[:space:]]*"?([^"]*)"?[[:space:]]*$/\1=\2/')
+    elif [[ -e "$ayar_dosyasi" ]]; then
+        uyari_ver "Ayar dosyası okunamıyor (izin yok): $ayar_dosyasi. Varsayılanlar kullanılıyor."
+    else
+        uyari_ver "Ayar dosyası bulunamadı: $ayar_dosyasi. Varsayılanlar kullanılıyor."
+    fi
+
+    # Ortam değişkenleri ayar dosyasını ezer: AGTANI_ZAMAN_ASIMI=5 ./agtani.sh ...
+    for anahtar in "${AYAR_ANAHTARLARI[@]}"; do
+        ortam_adi="AGTANI_$anahtar"
+        if [[ -n "${!ortam_adi:-}" ]]; then
+            ayar_ata "$anahtar" "${!ortam_adi}" "ortam değişkeni $ortam_adi"
+        fi
+    done
+}
+
+# Geçerli ayarları (dosya ve ortam değişkenleri uygulandıktan sonra) listeler.
+ayarlari_goster() {
+    local anahtar
+    for anahtar in "${AYAR_ANAHTARLARI[@]}"; do
+        printf '%-16s %s\n' "$anahtar" "${!anahtar}"
+    done
 }

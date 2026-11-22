@@ -35,6 +35,7 @@ Komut satırı işlemleri:
 
 Diğer:
   -h, --yardim          Bu yardımı gösterir
+  --ayarlar             Geçerli ayarları gösterir
   -v, --surum           Sürüm bilgisini gösterir
 EOF
 }
@@ -50,6 +51,7 @@ main() {
         exit "$KOD_HATALI_GIRDI"
     fi
 
+    ayarlari_yukle
     log_yaz "BILGI" "Çalıştırıldı: $*"
 
     case "$1" in
@@ -61,6 +63,7 @@ main() {
         --rapor)        henuz_hazir_degil "$1" "Faz 3" ;;
         --cron-ekle)    henuz_hazir_degil "$1" "Faz 3" ;;
         --cron-kaldir)  henuz_hazir_degil "$1" "Faz 3" ;;
+        --ayarlar)      ayarlari_goster ;;
         -h|--yardim)    kullanim_goster ;;
         -v|--surum)     echo "Pardus Ağ Tanılama Aracı $SURUM" ;;
         *)
