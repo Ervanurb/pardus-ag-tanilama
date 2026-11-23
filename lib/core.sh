@@ -117,3 +117,83 @@ ag_bilgisi_goster() {
 
     log_yaz "BILGI" "Ağ bilgileri görüntülendi"
 }
+
+# --- Sunucu kontrolleri ----------------------------------------------------
+#
+# Kontrol fonksiyonları sonucu sekmeyle ayrılmış tek bir satır olarak yazar:
+#   ad <TAB> adres <TAB> kontrol <TAB> sonuç <TAB> ayrıntı
+# sonuç: BASARILI, BASARISIZ ya da ATLANDI. Ekran, rapor ve arayüzler bu satırları
+# kendi biçimlerinde gösterir; kontrol kodu tek bir yerde kalır.
+
+# Tek bir sonuç satırı yazar.
+sonuc_yaz() {
+    printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5"
+}
+
+# Adresi DNS ile çözer, ilk IP adresini yazar. Çözülemezse hata döner.
+isim_coz() {
+    host -W "$ZAMAN_ASIMI" "$1" 2>> "$LOG_DOSYASI" \
+        | awk '/has address/ { print $NF; bulundu = 1; exit }
+               /has IPv6 address/ && !v6 { v6 = $NF }
+               END { if (!bulundu && v6) print v6; exit !(bulundu || v6) }'
+}
+
+# Adrese ping atar, başarılıysa ortalama gecikmeyi (ms) yazar.
+ping_at() {
+    local cikti
+    cikti="$(ping -c "$PING_SAYISI" -W "$ZAMAN_ASIMI" "$1" 2>> "$LOG_DOSYASI")" || return 1
+    # Son satır: rtt min/avg/max/mdev = 9.1/9.3/9.6/0.2 ms  ->  5. alan ortalama
+    awk -F'/' '/^(rtt|round-trip)/ { print $5 }' <<< "$cikti"
+}
+
+# Adresin verilen TCP portuna bağlanılabiliyor mu?
+port_acik_mi() {
+    nc -z -w "$ZAMAN_ASIMI" "$1" "$2" 2>> "$LOG_DOSYASI"
+}
+
+# Bir sunucuyu DNS, ping ve verilen portlar için kontrol eder.
+# Kullanım: sunucu_kontrol <ad> <adres> [port...]
+sunucu_kontrol() {
+    local ad="$1" adres="$2"
+    shift 2
+    local port gecikme cozulen
+    local basarisiz_var=0
+
+    # 1) İsim çözümleme. IP adresi verilmişse gerek yok.
+    if ip_gecerli_mi "$adres"; then
+        sonuc_yaz "$ad" "$adres" "DNS" "ATLANDI" "IP adresi verilmiş"
+    elif cozulen="$(isim_coz "$adres")"; then
+        sonuc_yaz "$ad" "$adres" "DNS" "BASARILI" "$cozulen"
+    else
+        # İsim çözülemezse ping ve port denemenin anlamı yok
+        sonuc_yaz "$ad" "$adres" "DNS" "BASARISIZ" "isim çözülemedi"
+        sonuc_yaz "$ad" "$adres" "PING" "ATLANDI" "isim çözülemedi"
+        for port in "$@"; do
+            sonuc_yaz "$ad" "$adres" "PORT $port" "ATLANDI" "isim çözülemedi"
+        done
+        log_yaz "UYARI" "$ad ($adres): isim çözülemedi"
+        return 1
+    fi
+
+    # 2) Erişilebilirlik
+    if gecikme="$(ping_at "$adres")"; then
+        sonuc_yaz "$ad" "$adres" "PING" "BASARILI" "ortalama ${gecikme:-?} ms"
+    else
+        sonuc_yaz "$ad" "$adres" "PING" "BASARISIZ" "yanıt yok"
+        basarisiz_var=1
+    fi
+
+    # 3) Portlar
+    for port in "$@"; do
+        if port_acik_mi "$adres" "$port"; then
+            sonuc_yaz "$ad" "$adres" "PORT $port" "BASARILI" "açık"
+        else
+            sonuc_yaz "$ad" "$adres" "PORT $port" "BASARISIZ" "kapalı ya da zaman aşımı"
+            basarisiz_var=1
+        fi
+    done
+
+    log_yaz "BILGI" "$ad ($adres) kontrol edildi"
+    # Herhangi bir kontrol başarısızsa 1 döner (cron ve rapor bunu kullanır)
+    return "$basarisiz_var"
+}
