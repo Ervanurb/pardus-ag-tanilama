@@ -45,12 +45,12 @@ pardus-ag-tanilama/
 | 1 | Üç çalışma kipi (GUI, TUI, CLI), parametreyle seçim | `agtani.sh` (case), `ui/` | [ ] |
 | 2 | Cron ile zamanlama (ekle / kaldır) | `lib/cron.sh` | [ ] |
 | 3 | Tarihli log (`>>` ve `2>>`) | `lib/common.sh` → `log_yaz` | [ ] |
-| 4 | En az 3 fonksiyon | bütün dosyalar | [ ] |
-| 5 | `if`, `case`, döngü | `agtani.sh`, `lib/common.sh` | [ ] |
-| 6 | Bash dizisi | `lib/common.sh` (ayar anahtarları, bağımlılıklar) | [ ] |
+| 4 | En az 3 fonksiyon | bütün dosyalar | [x] |
+| 5 | `if`, `case`, döngü | `agtani.sh`, `lib/common.sh` | [x] |
+| 6 | Bash dizisi | `lib/common.sh` (ayar anahtarları, bağımlılıklar) | [x] |
 | 7 | En az 3 komutluk pipe zinciri | `lib/core.sh` (port listesi) | [ ] |
-| 8 | Düzenli ifade (grep / sed / awk) | `lib/common.sh` (ayar satırları, sayı doğrulama), `lib/core.sh` | [ ] |
-| 9 | Ayar dosyası / ortam değişkeni | `agtani.conf`, `ayarlari_yukle` | [ ] |
+| 8 | Düzenli ifade (grep / sed / awk) | `lib/common.sh` (ayar satırları, sayı doğrulama), `lib/core.sh` | [x] |
+| 9 | Ayar dosyası / ortam değişkeni | `agtani.conf`, `ayarlari_yukle` | [x] |
 | 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | `lib/common.sh` | [ ] |
 
 README'deki son tabloda dosya **ve satır numarası** istenir; satırlar kod değiştikçe kaydığı için
