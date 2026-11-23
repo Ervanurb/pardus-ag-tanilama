@@ -37,3 +37,83 @@ alan_adi_gecerli_mi() {
 adres_gecerli_mi() {
     ip_gecerli_mi "$1" || alan_adi_gecerli_mi "$1"
 }
+
+# --- Ağ bilgileri ----------------------------------------------------------
+
+# Döngü arabirimi (lo) dışındaki arayüzleri ve IPv4 adreslerini yazar.
+# Çıktı: her satırda "arayüz adres/önek", ör. "enp0s3 10.0.2.15/24"
+ip_adresleri() {
+    # ip -o: her adres tek satırda; 2. alan arayüz, 4. alan adres/önek
+    ip -4 -o addr show 2>> "$LOG_DOSYASI" | awk '$2 != "lo" { print $2, $4 }'
+}
+
+# Varsayılan ağ geçidini yazar. Çıktı: "adres arayüz", ör. "10.0.2.2 enp0s3"
+ag_gecidi() {
+    ip route show default 2>> "$LOG_DOSYASI" \
+        | awk '/^default via/ { for (i = 1; i < NF; i++) if ($i == "dev") print $3, $(i + 1) }'
+}
+
+# Kullanılan DNS sunucularını yazar (her satırda bir adres).
+# systemd-resolved kullanılıyorsa resolv.conf'ta yalnızca 127.0.0.53 görünür;
+# o durumda gerçek sunucular resolvectl'den okunur.
+dns_sunuculari() {
+    local sunucular
+    sunucular="$(grep -E '^[[:space:]]*nameserver[[:space:]]+' /etc/resolv.conf 2>> "$LOG_DOSYASI" \
+                 | awk '{ print $2 }')"
+
+    if [[ "$sunucular" == "127.0.0.53" ]] && command -v resolvectl >/dev/null 2>&1; then
+        resolvectl dns 2>> "$LOG_DOSYASI" \
+            | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' \
+            | sort -u
+    else
+        printf '%s\n' "$sunucular"
+    fi
+}
+
+# Ağ bilgilerini okunabilir bir metin olarak yazar. CLI doğrudan basar,
+# TUI ve GUI aynı metni pencerede gösterir.
+ag_bilgisi_goster() {
+    local arayuz adres arayuz_adi
+    local adresler gecit dns
+
+    # pipefail açık olduğu için ip komutu hata verirse fonksiyon da hata döner
+    if ! adresler="$(ip_adresleri)"; then
+        uyari_ver "IP adresleri okunamadı, ayrıntı için: $LOG_DOSYASI"
+    fi
+    if ! gecit="$(ag_gecidi)"; then
+        uyari_ver "Yönlendirme tablosu okunamadı, ayrıntı için: $LOG_DOSYASI"
+    fi
+    dns="$(dns_sunuculari)"
+
+    echo "Arayüzler ve IPv4 adresleri:"
+    if [[ -z "$adresler" ]]; then
+        echo "  (IP adresi atanmış arayüz yok)"
+        log_yaz "UYARI" "IP adresi atanmış arayüz bulunamadı"
+    else
+        while read -r arayuz adres; do
+            printf '  %-12s %s\n' "$arayuz" "$adres"
+        done <<< "$adresler"
+    fi
+
+    echo
+    echo "Varsayılan ağ geçidi:"
+    if [[ -z "$gecit" ]]; then
+        echo "  (tanımlı değil, bu makine dış ağa çıkamaz)"
+    else
+        while read -r adres arayuz_adi; do
+            printf '  %-15s (%s)\n' "$adres" "$arayuz_adi"
+        done <<< "$gecit"
+    fi
+
+    echo
+    echo "DNS sunucuları:"
+    if [[ -z "$dns" ]]; then
+        echo "  (tanımlı değil, alan adları çözülemez)"
+    else
+        while read -r adres; do
+            echo "  $adres"
+        done <<< "$dns"
+    fi
+
+    log_yaz "BILGI" "Ağ bilgileri görüntülendi"
+}

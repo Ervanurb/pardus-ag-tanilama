@@ -13,6 +13,8 @@ SURUM="0.1.0"
 
 # shellcheck source=lib/common.sh
 source "$PROJE_DIZINI/lib/common.sh"
+# shellcheck source=lib/core.sh
+source "$PROJE_DIZINI/lib/core.sh"
 
 # Kullanım bilgisini ekrana yazar
 kullanim_goster() {
@@ -65,7 +67,11 @@ main() {
             bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" whiptail
             henuz_hazir_degil "$1" "Faz 4"
             ;;
-        --bilgi|--kontrol|--portlar)
+        --bilgi)
+            bagimlilik_kontrol ip
+            ag_bilgisi_goster
+            ;;
+        --kontrol|--portlar)
             bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}"
             henuz_hazir_degil "$1" "Faz 2"
             ;;
