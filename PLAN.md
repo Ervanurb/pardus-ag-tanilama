@@ -48,7 +48,7 @@ pardus-ag-tanilama/
 | 4 | En az 3 fonksiyon | bütün dosyalar | [x] |
 | 5 | `if`, `case`, döngü | `agtani.sh`, `lib/common.sh` | [x] |
 | 6 | Bash dizisi | `lib/common.sh` (ayar anahtarları, bağımlılıklar) | [x] |
-| 7 | En az 3 komutluk pipe zinciri | `lib/core.sh` → `dns_sunuculari` (`resolvectl | grep | sort`), port listesi | [x] |
+| 7 | En az 3 komutluk pipe zinciri | `lib/core.sh` → `dns_sunuculari` (`resolvectl \| grep \| sort`), port listesi | [x] |
 | 8 | Düzenli ifade (grep / sed / awk) | `lib/common.sh` (ayar satırları, sayı doğrulama), `lib/core.sh` | [x] |
 | 9 | Ayar dosyası / ortam değişkeni | `agtani.conf`, `ayarlari_yukle` | [x] |
 | 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | `lib/common.sh` | [ ] |
