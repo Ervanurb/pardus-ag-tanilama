@@ -33,7 +33,7 @@ pardus-ag-tanilama/
 
 ## Asgari modül işlevleri (doküman 3.6)
 
-- [ ] IP adresi, ağ geçidi ve DNS bilgilerini gösterme
+- [x] IP adresi, ağ geçidi ve DNS bilgilerini gösterme
 - [ ] Sunucu listesi için erişilebilirlik (`ping`), isim çözümleme (`host`, `dig`) ve port (`nc`) kontrolü
 - [ ] Dinlenen portları ve bunları kullanan programları listeleme (`ss`)
 - [ ] Rapor: kontrol sonuçlarının başarılı / başarısız olarak özetlenmesi
@@ -44,11 +44,11 @@ pardus-ag-tanilama/
 | --- | --- | --- | --- |
 | 1 | Üç çalışma kipi (GUI, TUI, CLI), parametreyle seçim | `agtani.sh` (case), `ui/` | [ ] |
 | 2 | Cron ile zamanlama (ekle / kaldır) | `lib/cron.sh` | [ ] |
-| 3 | Tarihli log (`>>` ve `2>>`) | `lib/common.sh` → `log_yaz` | [ ] |
+| 3 | Tarihli log (`>>` ve `2>>`) | `lib/common.sh` → `log_yaz`, `lib/core.sh` (komut hataları `2>>`) | [x] |
 | 4 | En az 3 fonksiyon | bütün dosyalar | [x] |
 | 5 | `if`, `case`, döngü | `agtani.sh`, `lib/common.sh` | [x] |
 | 6 | Bash dizisi | `lib/common.sh` (ayar anahtarları, bağımlılıklar) | [x] |
-| 7 | En az 3 komutluk pipe zinciri | `lib/core.sh` (port listesi) | [ ] |
+| 7 | En az 3 komutluk pipe zinciri | `lib/core.sh` → `dns_sunuculari` (`resolvectl | grep | sort`), port listesi | [x] |
 | 8 | Düzenli ifade (grep / sed / awk) | `lib/common.sh` (ayar satırları, sayı doğrulama), `lib/core.sh` | [x] |
 | 9 | Ayar dosyası / ortam değişkeni | `agtani.conf`, `ayarlari_yukle` | [x] |
 | 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | `lib/common.sh` | [ ] |
@@ -67,12 +67,12 @@ o tablo en son (Faz 6) doldurulur.
 - [x] Bağımlılık kontrolü (eksik komut için Pardus paket adı), root yetkisi kontrolü
 
 ### Faz 2 — Çekirdek ağ işlevleri (`lib/core.sh`)
-- [ ] Ağ bilgileri: IP adresleri, ağ geçidi, DNS sunucuları
+- [x] Ağ bilgileri: IP adresleri, ağ geçidi, DNS sunucuları
 - [ ] Tek sunucu kontrolü: ping, isim çözümleme, port
 - [ ] Sunucu listesi dosyasını okuyup her satırı kontrol etme (`while read`)
 - [ ] Dinlenen portlar ve programlar (`ss -tulnp | awk | sed | sort`), root değilse uyarı
 - [ ] Komut hatalarını `2>>` ile log dosyasına yazma
-- [ ] Girdi doğrulama: IP, alan adı, port numarası (regex)
+- [x] Girdi doğrulama: IP, alan adı, port numarası (regex)
 
 ### Faz 3 — CLI kipi, rapor ve cron
 - [ ] `--bilgi`, `--kontrol [dosya]`, `--portlar` CLI çıktıları
