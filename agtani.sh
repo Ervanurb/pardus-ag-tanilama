@@ -47,6 +47,21 @@ henuz_hazir_degil() {
     hata_ver "'$1' işlemi henüz eklenmedi ($2)."
 }
 
+# Sunucu listesini kontrol edip sonuç tablosunu basar.
+# Çıkış kodu: 0 hepsi başarılı, 1 en az bir kontrol başarısız, 2+ dosya hatası.
+kontrol_calistir() {
+    local sonuclar kod
+    # Kontrol alt kabukta çalışır; dosya hatasında hata_ver orada çıkar,
+    # mesaj zaten verildiği için burada yalnızca aynı kodla çıkılır.
+    sonuclar="$(sunucu_listesi_kontrol "$1")"
+    kod=$?
+    if [[ $kod -gt 1 ]]; then
+        exit "$kod"
+    fi
+    kontrol_sonuclarini_goster <<< "$sonuclar"
+    return "$kod"
+}
+
 main() {
     if [[ $# -eq 0 ]]; then
         kullanim_goster
@@ -71,8 +86,12 @@ main() {
             bagimlilik_kontrol ip
             ag_bilgisi_goster
             ;;
-        --kontrol|--portlar)
-            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}"
+        --kontrol)
+            bagimlilik_kontrol ping host nc
+            kontrol_calistir "${2:-}"
+            ;;
+        --portlar)
+            bagimlilik_kontrol ss
             henuz_hazir_degil "$1" "Faz 2"
             ;;
         --rapor)

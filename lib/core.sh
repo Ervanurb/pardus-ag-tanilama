@@ -197,3 +197,74 @@ sunucu_kontrol() {
     # Herhangi bir kontrol başarısızsa 1 döner (cron ve rapor bunu kullanır)
     return "$basarisiz_var"
 }
+
+# Sunucu listesi dosyasındaki her sunucuyu kontrol eder, sonuç satırlarını yazar.
+# Dosya biçimi (boşlukla ayrılmış):  ad  adres  [port1,port2,...]
+# Hatalı satırlar satır numarasıyla uyarılıp atlanır.
+# Kullanım: sunucu_listesi_kontrol [dosya]   (verilmezse ayardaki SUNUCU_LISTESI)
+sunucu_listesi_kontrol() {
+    local dosya="${1:-$SUNUCU_LISTESI}"
+    local satir_no=0 kontrol_sayisi=0 basarisiz_var=0
+    local ad adres port_metni fazla port
+    local portlar=()
+
+    if [[ ! -f "$dosya" ]]; then
+        hata_ver "Sunucu listesi bulunamadı: $dosya" "$KOD_HATALI_GIRDI"
+    elif [[ ! -r "$dosya" ]]; then
+        hata_ver "Sunucu listesi okunamıyor (izin yok): $dosya" "$KOD_YETKI_YOK"
+    fi
+
+    while read -r ad adres port_metni fazla; do
+        satir_no=$((satir_no + 1))
+
+        # Boş satırları ve # ile başlayan yorumları atla
+        [[ -z "$ad" || "$ad" =~ ^# ]] && continue
+
+        if [[ -z "$adres" || -n "$fazla" ]]; then
+            uyari_ver "$(basename "$dosya") satır $satir_no atlandı: biçim 'ad adres [port1,port2]' olmalı"
+            continue
+        fi
+        if ! adres_gecerli_mi "$adres"; then
+            uyari_ver "$(basename "$dosya") satır $satir_no atlandı: geçersiz adres '$adres'"
+            continue
+        fi
+
+        # "80,443" -> (80 443)
+        IFS=',' read -r -a portlar <<< "$port_metni"
+        for port in "${portlar[@]}"; do
+            if ! port_gecerli_mi "$port"; then
+                uyari_ver "$(basename "$dosya") satır $satir_no atlandı: geçersiz port '$port'"
+                continue 2
+            fi
+        done
+
+        sunucu_kontrol "$ad" "$adres" "${portlar[@]}" || basarisiz_var=1
+        kontrol_sayisi=$((kontrol_sayisi + 1))
+    done < "$dosya"
+
+    if [[ $kontrol_sayisi -eq 0 ]]; then
+        hata_ver "Sunucu listesinde kontrol edilecek geçerli satır yok: $dosya" "$KOD_HATALI_GIRDI"
+    fi
+    log_yaz "BILGI" "$kontrol_sayisi sunucu kontrol edildi ($dosya)"
+    return "$basarisiz_var"
+}
+
+# Sonuç satırlarını (stdin) okunabilir bir tablo ve özet olarak yazar.
+# Kullanım: sunucu_listesi_kontrol | kontrol_sonuclarini_goster
+kontrol_sonuclarini_goster() {
+    local ad adres kontrol sonuc ayrinti etiket
+    local basarili=0 basarisiz=0 atlanan=0
+
+    printf '%-6s  %-14s %-22s %-10s %s\n' "DURUM" "SUNUCU" "ADRES" "KONTROL" "AYRINTI"
+    while IFS=$'\t' read -r ad adres kontrol sonuc ayrinti; do
+        case "$sonuc" in
+            BASARILI)  etiket="[ OK ]"; basarili=$((basarili + 1)) ;;
+            BASARISIZ) etiket="[HATA]"; basarisiz=$((basarisiz + 1)) ;;
+            *)         etiket="[ -- ]"; atlanan=$((atlanan + 1)) ;;
+        esac
+        printf '%-6s  %-14s %-22s %-10s %s\n' "$etiket" "$ad" "$adres" "$kontrol" "$ayrinti"
+    done
+
+    echo
+    echo "Özet: $basarili başarılı, $basarisiz başarısız, $atlanan atlandı"
+}

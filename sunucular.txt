@@ -1,0 +1,12 @@
+# Kontrol edilecek sunucular
+#
+# Biçim:  ad  adres  [port1,port2,...]
+# - ad: raporda görünecek kısa ad (boşluk içermez)
+# - adres: IPv4 adresi ya da alan adı
+# - portlar: virgülle ayrılır; yazılmazsa yalnızca DNS ve ping kontrol edilir
+
+google-dns     8.8.8.8          53
+cloudflare     1.1.1.1          53,443
+pardus         pardus.org.tr    80,443
+yerel-ssh      127.0.0.1        22
+olmayan-alan   olmayan.invalid
