@@ -34,8 +34,8 @@ pardus-ag-tanilama/
 ## Asgari modül işlevleri (doküman 3.6)
 
 - [x] IP adresi, ağ geçidi ve DNS bilgilerini gösterme
-- [ ] Sunucu listesi için erişilebilirlik (`ping`), isim çözümleme (`host`, `dig`) ve port (`nc`) kontrolü
-- [ ] Dinlenen portları ve bunları kullanan programları listeleme (`ss`)
+- [x] Sunucu listesi için erişilebilirlik (`ping`), isim çözümleme (`host`, `dig`) ve port (`nc`) kontrolü
+- [x] Dinlenen portları ve bunları kullanan programları listeleme (`ss`)
 - [ ] Rapor: kontrol sonuçlarının başarılı / başarısız olarak özetlenmesi
 
 ## Zorunlu özellikler (doküman bölüm 4)
@@ -47,11 +47,11 @@ pardus-ag-tanilama/
 | 3 | Tarihli log (`>>` ve `2>>`) | `lib/common.sh` → `log_yaz`, `lib/core.sh` (komut hataları `2>>`) | [x] |
 | 4 | En az 3 fonksiyon | bütün dosyalar | [x] |
 | 5 | `if`, `case`, döngü | `agtani.sh`, `lib/common.sh` | [x] |
-| 6 | Bash dizisi | `lib/common.sh` (ayar anahtarları, bağımlılıklar) | [x] |
-| 7 | En az 3 komutluk pipe zinciri | `lib/core.sh` → `dns_sunuculari` (`resolvectl \| grep \| sort`), port listesi | [x] |
+| 6 | Bash dizisi | `lib/common.sh` (ayar anahtarları, bağımlılıklar), `lib/core.sh` (sunucu satırındaki `portlar` dizisi) | [x] |
+| 7 | En az 3 komutluk pipe zinciri | `lib/core.sh` → `dns_sunuculari` (`resolvectl \| grep \| sort`), `dinlenen_portlar` (`ss \| awk \| sed \| sort`) | [x] |
 | 8 | Düzenli ifade (grep / sed / awk) | `lib/common.sh` (ayar satırları, sayı doğrulama), `lib/core.sh` | [x] |
 | 9 | Ayar dosyası / ortam değişkeni | `agtani.conf`, `ayarlari_yukle` | [x] |
-| 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | `lib/common.sh` | [ ] |
+| 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | `lib/common.sh` (bağımlılık, yetki, ayar), `lib/core.sh` (komut çıkış kodları, girdi doğrulama) | [x] |
 
 README'deki son tabloda dosya **ve satır numarası** istenir; satırlar kod değiştikçe kaydığı için
 o tablo en son (Faz 6) doldurulur.
@@ -66,16 +66,16 @@ o tablo en son (Faz 6) doldurulur.
 - [x] `agtani.conf` okuma, `AGTANI_*` ortam değişkenleriyle ezme, değer doğrulama
 - [x] Bağımlılık kontrolü (eksik komut için Pardus paket adı), root yetkisi kontrolü
 
-### Faz 2 — Çekirdek ağ işlevleri (`lib/core.sh`)
+### Faz 2 — Çekirdek ağ işlevleri (`lib/core.sh`) ✅
 - [x] Ağ bilgileri: IP adresleri, ağ geçidi, DNS sunucuları
-- [ ] Tek sunucu kontrolü: ping, isim çözümleme, port
-- [ ] Sunucu listesi dosyasını okuyup her satırı kontrol etme (`while read`)
-- [ ] Dinlenen portlar ve programlar (`ss -tulnp | awk | sed | sort`), root değilse uyarı
-- [ ] Komut hatalarını `2>>` ile log dosyasına yazma
+- [x] Tek sunucu kontrolü: ping, isim çözümleme, port
+- [x] Sunucu listesi dosyasını okuyup her satırı kontrol etme (`while read`)
+- [x] Dinlenen portlar ve programlar (`ss -tulnp | awk | sed | sort`), root değilse uyarı
+- [x] Komut hatalarını `2>>` ile log dosyasına yazma
 - [x] Girdi doğrulama: IP, alan adı, port numarası (regex)
 
 ### Faz 3 — CLI kipi, rapor ve cron
-- [ ] `--bilgi`, `--kontrol [dosya]`, `--portlar` CLI çıktıları
+- [x] `--bilgi`, `--kontrol [dosya]`, `--portlar` CLI çıktıları
 - [ ] `--rapor`: başarılı / başarısız özet tablo, tarihli dosya adıyla `raporlar/` altına
 - [ ] `--cron-ekle <dakika>` ve `--cron-kaldir` (aynı satır iki kez eklenmez)
 - [ ] Cron ortamında çalışma (mutlak yollar, PATH)
