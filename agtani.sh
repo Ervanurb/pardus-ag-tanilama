@@ -92,7 +92,7 @@ main() {
             ;;
         --portlar)
             bagimlilik_kontrol ss
-            henuz_hazir_degil "$1" "Faz 2"
+            dinlenen_portlari_goster
             ;;
         --rapor)
             bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}"

@@ -268,3 +268,50 @@ kontrol_sonuclarini_goster() {
     echo
     echo "Özet: $basarili başarılı, $basarisiz başarısız, $atlanan atlandı"
 }
+
+# --- Dinlenen portlar ------------------------------------------------------
+
+# Dinlenen TCP/UDP portlarını ve onları kullanan programları yazar.
+# Çıktı: her satırda "protokol port adres program", porta göre sıralı.
+# Program adlarını görmek için root gerekir; değilse program "-" olur.
+dinlenen_portlar() {
+    # ss -tulnp sütunları: Netid State Recv-Q Send-Q Yerel:Port Uzak:Port Süreç
+    # awk: yerel adresi son ':' işaretinden adres ve porta böler ([::]:22, 0.0.0.0:22)
+    # sed: users:(("sshd",pid=612,fd=3)) -> sshd
+    # sort: porta göre sayısal, sonra protokole göre sıralar; -u aynı protokol ve portu
+    #       (ör. aynı programın IPv4 ve IPv6 satırları) tek satıra indirir
+    ss -tulnp 2>> "$LOG_DOSYASI" \
+        | awk 'NR > 1 {
+                   adres = $5; port = $5
+                   sub(/:[^:]*$/, "", adres)
+                   sub(/.*:/, "", port)
+                   print $1, port, adres, ($7 == "" ? "-" : $7)
+               }' \
+        | sed -E 's/users:\(\("([^"]+)".*/\1/' \
+        | sort -k2,2n -k1,1 -u
+}
+
+# Dinlenen portları okunabilir bir tablo olarak yazar.
+dinlenen_portlari_goster() {
+    local liste protokol port adres program
+
+    if ! root_mu; then
+        uyari_ver "Root olmadan başka kullanıcılara ait programların adları görünmez. Tam liste için: sudo $(basename "$0") --portlar"
+    fi
+
+    if ! liste="$(dinlenen_portlar)"; then
+        uyari_ver "Port listesi alınamadı, ayrıntı için: $LOG_DOSYASI"
+        return 1
+    fi
+    if [[ -z "$liste" ]]; then
+        echo "Dinlenen port yok."
+        return 0
+    fi
+
+    printf '%-6s %-7s %-26s %s\n' "PROTO" "PORT" "ADRES" "PROGRAM"
+    while read -r protokol port adres program; do
+        printf '%-6s %-7s %-26s %s\n' "$protokol" "$port" "$adres" "$program"
+    done <<< "$liste"
+
+    log_yaz "BILGI" "Dinlenen portlar listelendi ($(wc -l <<< "$liste") satır)"
+}
