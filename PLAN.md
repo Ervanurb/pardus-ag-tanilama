@@ -22,7 +22,8 @@ pardus-ag-tanilama/
 ├─ lib/
 │  ├─ common.sh       # log, hata, ayar okuma, bağımlılık ve yetki kontrolü
 │  ├─ core.sh         # ağ işlevleri (Faz 2)
-│  └─ cron.sh         # cron'a ekleme / kaldırma (Faz 3)
+│  ├─ rapor.sh        # tarihli rapor dosyası ve sunucu özeti (Faz 3)
+│  └─ cron.sh         # cron'a ekleme / kaldırma / durum (Faz 3)
 ├─ ui/
 │  ├─ tui.sh          # whiptail ekranları (Faz 4)
 │  └─ gui.sh          # Zenity ekranları (Faz 5)
@@ -36,14 +37,14 @@ pardus-ag-tanilama/
 - [x] IP adresi, ağ geçidi ve DNS bilgilerini gösterme
 - [x] Sunucu listesi için erişilebilirlik (`ping`), isim çözümleme (`host`, `dig`) ve port (`nc`) kontrolü
 - [x] Dinlenen portları ve bunları kullanan programları listeleme (`ss`)
-- [ ] Rapor: kontrol sonuçlarının başarılı / başarısız olarak özetlenmesi
+- [x] Rapor: kontrol sonuçlarının başarılı / başarısız olarak özetlenmesi
 
 ## Zorunlu özellikler (doküman bölüm 4)
 
 | No | Özellik | Nerede karşılanacak | Durum |
 | --- | --- | --- | --- |
 | 1 | Üç çalışma kipi (GUI, TUI, CLI), parametreyle seçim | `agtani.sh` (case), `ui/` | [ ] |
-| 2 | Cron ile zamanlama (ekle / kaldır) | `lib/cron.sh` | [ ] |
+| 2 | Cron ile zamanlama (ekle / kaldır) | `lib/cron.sh` (`--cron-ekle`, `--cron-kaldir`, `--cron-durum`) | [x] |
 | 3 | Tarihli log (`>>` ve `2>>`) | `lib/common.sh` → `log_yaz`, `lib/core.sh` (komut hataları `2>>`) | [x] |
 | 4 | En az 3 fonksiyon | bütün dosyalar | [x] |
 | 5 | `if`, `case`, döngü | `agtani.sh`, `lib/common.sh` | [x] |
@@ -74,11 +75,11 @@ o tablo en son (Faz 6) doldurulur.
 - [x] Komut hatalarını `2>>` ile log dosyasına yazma
 - [x] Girdi doğrulama: IP, alan adı, port numarası (regex)
 
-### Faz 3 — CLI kipi, rapor ve cron
+### Faz 3 — CLI kipi, rapor ve cron ✅
 - [x] `--bilgi`, `--kontrol [dosya]`, `--portlar` CLI çıktıları
-- [ ] `--rapor`: başarılı / başarısız özet tablo, tarihli dosya adıyla `raporlar/` altına
-- [ ] `--cron-ekle <dakika>` ve `--cron-kaldir` (aynı satır iki kez eklenmez)
-- [ ] Cron ortamında çalışma (mutlak yollar, PATH)
+- [x] `--rapor`: başarılı / başarısız özet tablo, tarihli dosya adıyla `raporlar/` altına
+- [x] `--cron-ekle <dakika>` ve `--cron-kaldir` ve `--cron-durum` (aynı satır iki kez eklenmez, kullanıcının diğer görevleri korunur)
+- [x] Cron ortamında çalışma (mutlak yollar, PATH)
 
 ### Faz 4 — TUI (whiptail)
 - [ ] Ana menü
