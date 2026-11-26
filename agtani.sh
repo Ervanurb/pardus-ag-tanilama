@@ -7,6 +7,10 @@
 
 set -o pipefail
 
+# Cron çok kısa bir PATH ile çalışır (/usr/bin:/bin); ağ araçlarının bulunduğu
+# sbin dizinleri de eklenir.
+PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
+
 # Cron'dan çalıştırıldığında da doğru yolları bulmak için betiğin bulunduğu dizin
 PROJE_DIZINI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SURUM="0.1.0"
@@ -15,6 +19,8 @@ SURUM="0.1.0"
 source "$PROJE_DIZINI/lib/common.sh"
 # shellcheck source=lib/core.sh
 source "$PROJE_DIZINI/lib/core.sh"
+# shellcheck source=lib/rapor.sh
+source "$PROJE_DIZINI/lib/rapor.sh"
 
 # Kullanım bilgisini ekrana yazar
 kullanim_goster() {
@@ -31,7 +37,7 @@ Komut satırı işlemleri:
   --bilgi               IP adresi, ağ geçidi ve DNS bilgilerini gösterir
   --kontrol [dosya]     Sunucu listesini kontrol eder (ping, DNS, port)
   --portlar             Dinlenen portları ve programları listeler
-  --rapor               Kontrol sonuçlarını rapor dosyasına yazar
+  --rapor [dosya]       Kontrol sonuçlarını rapor dosyasına yazar
   --cron-ekle <dakika>  Rapor üretimini belirtilen aralıkla cron'a ekler
   --cron-kaldir         Rapor görevini cron'dan kaldırır
 
@@ -59,6 +65,19 @@ kontrol_calistir() {
         exit "$kod"
     fi
     kontrol_sonuclarini_goster <<< "$sonuclar"
+    return "$kod"
+}
+
+# Rapor dosyasını oluşturup yolunu ve özet satırını ekrana yazar.
+rapor_calistir() {
+    local rapor_dosyasi kod
+    rapor_dosyasi="$(rapor_olustur "$1")"
+    kod=$?
+    if [[ $kod -gt 1 ]]; then
+        exit "$kod"
+    fi
+    echo "Rapor oluşturuldu: $rapor_dosyasi"
+    grep -E '^Özet:' "$rapor_dosyasi"
     return "$kod"
 }
 
@@ -95,8 +114,8 @@ main() {
             dinlenen_portlari_goster
             ;;
         --rapor)
-            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}"
-            henuz_hazir_degil "$1" "Faz 3"
+            bagimlilik_kontrol ip ping host nc
+            rapor_calistir "${2:-}"
             ;;
         --cron-ekle|--cron-kaldir)
             bagimlilik_kontrol crontab
