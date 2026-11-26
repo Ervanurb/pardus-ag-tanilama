@@ -21,6 +21,8 @@ source "$PROJE_DIZINI/lib/common.sh"
 source "$PROJE_DIZINI/lib/core.sh"
 # shellcheck source=lib/rapor.sh
 source "$PROJE_DIZINI/lib/rapor.sh"
+# shellcheck source=lib/cron.sh
+source "$PROJE_DIZINI/lib/cron.sh"
 
 # Kullanım bilgisini ekrana yazar
 kullanim_goster() {
@@ -40,6 +42,7 @@ Komut satırı işlemleri:
   --rapor [dosya]       Kontrol sonuçlarını rapor dosyasına yazar
   --cron-ekle <dakika>  Rapor üretimini belirtilen aralıkla cron'a ekler
   --cron-kaldir         Rapor görevini cron'dan kaldırır
+  --cron-durum          Rapor görevinin cron'da tanımlı olup olmadığını gösterir
 
 Diğer:
   -h, --yardim          Bu yardımı gösterir
@@ -117,9 +120,17 @@ main() {
             bagimlilik_kontrol ip ping host nc
             rapor_calistir "${2:-}"
             ;;
-        --cron-ekle|--cron-kaldir)
+        --cron-ekle)
             bagimlilik_kontrol crontab
-            henuz_hazir_degil "$1" "Faz 3"
+            cron_ekle "${2:-}"
+            ;;
+        --cron-kaldir)
+            bagimlilik_kontrol crontab
+            cron_kaldir
+            ;;
+        --cron-durum)
+            bagimlilik_kontrol crontab
+            cron_durumu
             ;;
         --ayarlar)      ayarlari_goster ;;
         -h|--yardim)    kullanim_goster ;;
