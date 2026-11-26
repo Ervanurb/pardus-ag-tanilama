@@ -26,11 +26,20 @@ port_gecerli_mi() {
 
 # Alan adı ya da makine adı mı? (ör. pardus.org.tr, localhost, modem)
 # Her etiket harf/rakamla başlar ve biter, arada tire olabilir, en fazla 63 karakter.
+#
+# Harfler [a-zA-Z] aralığı yerine tek tek yazılır: aralıklar dilin sıralamasına göre
+# yorumlanır ve tr_TR.UTF-8'de 'i' ile 'I' bu aralığa girmez (github.com reddedilirdi).
+# Açık liste her locale'de aynı sonucu verir. [[:alnum:]] ise ğ, ü, ş gibi harfleri de kabul eder.
+ALAN_ADI_KARAKTERLERI='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+
 alan_adi_gecerli_mi() {
+    local k="$ALAN_ADI_KARAKTERLERI"
+    local etiket="[$k]([$k-]{0,61}[$k])?"
+
     # Yalnızca rakam ve noktadan oluşuyorsa (ör. 999.1.1.1) alan adı değil, hatalı IP'dir
     [[ "$1" =~ ^[0-9.]+$ ]] && return 1
     [[ ${#1} -le 253 ]] || return 1
-    [[ "$1" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$ ]]
+    [[ "$1" =~ ^$etiket(\.$etiket)*$ ]]
 }
 
 # Sunucu adresi olarak kabul edilir mi? (IPv4 ya da alan adı)

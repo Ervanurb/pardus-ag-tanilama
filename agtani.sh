@@ -11,6 +11,11 @@ set -o pipefail
 # sbin dizinleri de eklenir.
 PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 
+# Regex aralıkları ([a-z], [A-Z]) sistemin diline göre yorumlanır; tr_TR.UTF-8'de 'i' ve 'I'
+# bu aralıklara girmez. Sıralama C'ye sabitlenir ki terminalde ve cron'da aynı sonuç çıksın.
+# Yalnızca LC_COLLATE değişir: LC_ALL=C Türkçe karakterli çıktının hizasını bozardı.
+export LC_COLLATE=C
+
 # Cron'dan çalıştırıldığında da doğru yolları bulmak için betiğin bulunduğu dizin
 PROJE_DIZINI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SURUM="0.1.0"

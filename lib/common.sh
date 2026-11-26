@@ -105,10 +105,13 @@ ayarlari_yukle() {
     if [[ -r "$ayar_dosyasi" ]]; then
         # Yalnızca ANAHTAR=değer biçimindeki satırlar okunur; yorumlar ve boş satırlar atlanır.
         # Değerin başındaki/sonundaki boşluk ve tırnaklar sed ile temizlenir.
+        # Büyük harfler [A-Z] yerine tek tek yazılır: tr_TR.UTF-8'de 'I' bu aralığa girmez
+        # ve ZAMAN_ASIMI gibi anahtarlar okunmazdı.
+        local buyuk='ABCDEFGHIJKLMNOPQRSTUVWXYZ_'
         while IFS='=' read -r anahtar deger; do
             ayar_ata "$anahtar" "$deger" "$(basename "$ayar_dosyasi")"
-        done < <(grep -E '^[[:space:]]*[A-Z_]+[[:space:]]*=' "$ayar_dosyasi" \
-                 | sed -E 's/^[[:space:]]*([A-Z_]+)[[:space:]]*=[[:space:]]*"?([^"]*)"?[[:space:]]*$/\1=\2/')
+        done < <(grep -E "^[[:space:]]*[$buyuk]+[[:space:]]*=" "$ayar_dosyasi" \
+                 | sed -E "s/^[[:space:]]*([$buyuk]+)[[:space:]]*=[[:space:]]*\"?([^\"]*)\"?[[:space:]]*\$/\\1=\\2/")
     elif [[ -e "$ayar_dosyasi" ]]; then
         uyari_ver "Ayar dosyası okunamıyor (izin yok): $ayar_dosyasi. Varsayılanlar kullanılıyor."
     else
