@@ -43,7 +43,7 @@ pardus-ag-tanilama/
 
 | No | Özellik | Nerede karşılanacak | Durum |
 | --- | --- | --- | --- |
-| 1 | Üç çalışma kipi (GUI, TUI, CLI), parametreyle seçim | `agtani.sh` (case), `ui/` | [ ] |
+| 1 | Üç çalışma kipi (GUI, TUI, CLI), parametreyle seçim | `agtani.sh` (case), `ui/tui.sh` ✅, `ui/gui.sh` (Faz 5) | [ ] |
 | 2 | Cron ile zamanlama (ekle / kaldır) | `lib/cron.sh` (`--cron-ekle`, `--cron-kaldir`, `--cron-durum`) | [x] |
 | 3 | Tarihli log (`>>` ve `2>>`) | `lib/common.sh` → `log_yaz`, `lib/core.sh` (komut hataları `2>>`) | [x] |
 | 4 | En az 3 fonksiyon | bütün dosyalar | [x] |
@@ -81,11 +81,11 @@ o tablo en son (Faz 6) doldurulur.
 - [x] `--cron-ekle <dakika>` ve `--cron-kaldir` ve `--cron-durum` (aynı satır iki kez eklenmez, kullanıcının diğer görevleri korunur)
 - [x] Cron ortamında çalışma (mutlak yollar, PATH)
 
-### Faz 4 — TUI (whiptail)
-- [ ] Ana menü
-- [ ] Ağ bilgileri, sunucu kontrolü, port listesi ekranları
-- [ ] Rapor ve cron ayar ekranları
-- [ ] Hataların whiptail kutusunda gösterilmesi
+### Faz 4 — TUI (whiptail) ✅
+- [x] Ana menü (`--tui`; terminal yoksa ya da 80x20'den küçükse anlaşılır hata)
+- [x] Ağ bilgileri, sunucu kontrolü (liste, başka dosya, tek sunucu), port listesi ekranları
+- [x] Rapor ve cron ayar ekranları (kaldırmadan önce onay, menüde güncel cron durumu)
+- [x] Hataların whiptail kutusunda gösterilmesi (lib/ fonksiyonları alt kabukta çalışır; `hata_ver` arayüzü kapatmaz)
 
 ### Faz 5 — GUI (Zenity)
 - [ ] Ana menü
