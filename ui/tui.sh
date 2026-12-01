@@ -206,6 +206,78 @@ tui_portlar() {
     tui_sonuc_goster "Dinlenen Portlar"
 }
 
+# Rapor oluşturur ve rapor dosyasının içeriğini gösterir.
+tui_rapor() {
+    local rapor_dosyasi gosterilecek="$TUI_GECICI/rapor.txt"
+
+    tui_bekle "Rapor hazırlanıyor...\nAğ bilgileri toplanıyor ve sunucu listesi kontrol ediliyor."
+    tui_calistir rapor_olustur
+    if tui_hata_var_mi; then
+        tui_hata_goster "$(sed 's/^HATA: //' "$TUI_HATA")"
+        return 1
+    fi
+
+    # rapor_olustur stdout'a yalnızca dosyanın yolunu yazar
+    rapor_dosyasi="$(head -n 1 "$TUI_CIKTI")"
+    {
+        echo "Rapor kaydedildi: $rapor_dosyasi"
+        echo
+        if [[ -s "$TUI_HATA" ]]; then
+            cat "$TUI_HATA"
+            echo
+        fi
+        cat "$rapor_dosyasi"
+    } > "$gosterilecek"
+    tui_metin_goster "Rapor: $(basename "$rapor_dosyasi")" "$gosterilecek"
+}
+
+# Rapor görevini ekler ya da aralığını değiştirir.
+tui_cron_ekle() {
+    local dakika mevcut
+    # Görev varsa şu anki aralık varsayılan değer olarak gösterilir
+    mevcut="$(cron_satiri | sed -nE 's|^\*/([0-9]+) .*|\1|p')"
+
+    dakika="$(tui --title "Zamanlama" --inputbox \
+        "Rapor kaç dakikada bir oluşturulsun? (1-59)\nRaporlar: $RAPOR_DIZINI" \
+        10 70 "${mevcut:-30}")" || return 0
+
+    # Doğrulama cron_ekle içinde yapılır; hatalı değer hata penceresinde gösterilir
+    tui_calistir cron_ekle "$dakika"
+    tui_sonuc_goster "Zamanlama" kisa
+}
+
+# Rapor görevini onay alarak kaldırır.
+tui_cron_kaldir() {
+    if [[ -z "$(cron_satiri)" ]]; then
+        tui --title "Zamanlama" --msgbox "Rapor görevi cron'da tanımlı değil, kaldırılacak bir şey yok." 8 70
+        return 0
+    fi
+    tui --title "Zamanlama" --yesno \
+        "Rapor görevi cron'dan kaldırılsın mı?\nCrontab'daki diğer görevlerinize dokunulmaz." \
+        9 70 || return 0
+
+    tui_calistir cron_kaldir
+    tui_sonuc_goster "Zamanlama" kisa
+}
+
+tui_cron_menusu() {
+    local secim="1" durum
+
+    while true; do
+        # Menünün üstünde güncel durum gösterilir (her dönüşte yeniden okunur)
+        durum="$(cron_durumu 2>&1)"
+        secim="$(tui --title "Zamanlama (cron)" --cancel-button "Geri" --default-item "$secim" --menu \
+            "$durum" 14 76 2 \
+            "1" "Rapor görevini ekle / aralığını değiştir" \
+            "2" "Rapor görevini kaldır")" || return 0
+
+        case "$secim" in
+            1) tui_cron_ekle ;;
+            2) tui_cron_kaldir ;;
+        esac
+    done
+}
+
 tui_ayarlar() {
     tui_calistir ayarlari_goster
     {
@@ -229,6 +301,8 @@ tui_ana_menu() {
             "1" "Ağ bilgileri (IP, ağ geçidi, DNS)" \
             "2" "Sunucu kontrolü (ping, DNS, port)" \
             "3" "Dinlenen portlar ve programlar" \
+            "4" "Rapor oluştur" \
+            "5" "Zamanlama (cron ile otomatik rapor)" \
             "6" "Ayarları göster" \
             "0" "Çıkış")" || break
 
@@ -236,6 +310,8 @@ tui_ana_menu() {
             1) tui_ag_bilgisi ;;
             2) tui_sunucu_menusu ;;
             3) tui_portlar ;;
+            4) tui_rapor ;;
+            5) tui_cron_menusu ;;
             6) tui_ayarlar ;;
             0) break ;;
         esac
