@@ -39,7 +39,7 @@ tui_boyut_hesapla() {
 # hemen temizlediği için mesaj görünmez; ansi kipi bunu engeller.
 tui_bekle() {
     TERM=ansi whiptail --backtitle "Pardus Ağ Tanılama Aracı $SURUM" \
-        --title "Lütfen bekleyin" --infobox "$1" 8 60
+        --title "Lütfen bekleyin" --infobox "$1" 10 70
 }
 
 # Hata penceresi.
@@ -114,6 +114,98 @@ tui_ag_bilgisi() {
     tui_sonuc_goster "Ağ Bilgileri"
 }
 
+# Sunucu listesini kontrol edip tabloyu yazar (CLI'deki tabloyla aynı).
+# Liste dosyası hatalıysa hata_ver alt kabukta çıkar, mesaj hata penceresinde görünür.
+liste_kontrol_tablosu() {
+    sunucu_listesi_kontrol "$1" | kontrol_sonuclarini_goster
+}
+
+# Tek bir sunucuyu kontrol edip tabloyu yazar.
+# Kullanım: tek_sunucu_tablosu <adres> [port...]
+tek_sunucu_tablosu() {
+    sunucu_kontrol "elle-girilen" "$@" | kontrol_sonuclarini_goster
+}
+
+tui_liste_kontrol() {
+    local dosya="$1"
+    tui_bekle "Sunucular kontrol ediliyor: $(basename "$dosya")\n\nHer sunucu için ping ve port denemesi birkaç saniye sürebilir."
+    tui_calistir liste_kontrol_tablosu "$dosya"
+    tui_sonuc_goster "Sunucu Kontrolü: $(basename "$dosya")"
+}
+
+# Kullanıcıdan liste dosyasının yolunu alır.
+tui_baska_liste() {
+    local dosya
+    dosya="$(tui --title "Liste Dosyası" --inputbox \
+        "Kontrol edilecek sunucu listesinin yolu:\n(biçim: ad adres [port1,port2] — her satırda bir sunucu)" \
+        11 76 "$SUNUCU_LISTESI")" || return 0
+
+    if [[ -z "$dosya" ]]; then
+        tui_hata_goster "Dosya yolu boş bırakılamaz."
+        return 1
+    fi
+    # ~ kabuk tarafından açılmaz (tırnak içinde geldi); elle açılır
+    dosya="${dosya/#\~/$HOME}"
+    tui_liste_kontrol "$dosya"
+}
+
+# Kullanıcıdan adres ve portları alıp tek bir sunucuyu kontrol eder.
+# Girdiler CLI'deki liste satırlarıyla aynı fonksiyonlarla doğrulanır.
+tui_tek_sunucu() {
+    local adres port_metni port
+    local portlar=()
+
+    adres="$(tui --title "Tek Sunucu" --inputbox \
+        "Sunucu adresi (IPv4 ya da alan adı, ör. pardus.org.tr):" 9 70)" || return 0
+    if ! adres_gecerli_mi "$adres"; then
+        tui_hata_goster "Geçersiz adres: '$adres'\n\nIPv4 adresi (ör. 8.8.8.8) ya da alan adı (ör. pardus.org.tr) girin."
+        log_yaz "UYARI" "TUI: geçersiz adres girildi: '$adres'"
+        return 1
+    fi
+
+    port_metni="$(tui --title "Tek Sunucu" --inputbox \
+        "Kontrol edilecek TCP portları (virgülle ayırın, ör. 80,443).\nBoş bırakılırsa yalnızca DNS ve ping kontrol edilir:" 10 70)" || return 0
+    # Boşlukları sil: "80, 443" de kabul edilsin
+    port_metni="${port_metni// /}"
+    if [[ -n "$port_metni" ]]; then
+        IFS=',' read -r -a portlar <<< "$port_metni"
+        for port in "${portlar[@]}"; do
+            if ! port_gecerli_mi "$port"; then
+                tui_hata_goster "Geçersiz port: '$port'\n\nPort 1 ile 65535 arasında bir sayı olmalı."
+                log_yaz "UYARI" "TUI: geçersiz port girildi: '$port'"
+                return 1
+            fi
+        done
+    fi
+
+    tui_bekle "$adres kontrol ediliyor..."
+    tui_calistir tek_sunucu_tablosu "$adres" "${portlar[@]}"
+    tui_sonuc_goster "Sunucu Kontrolü: $adres"
+}
+
+tui_sunucu_menusu() {
+    local secim="1"
+
+    while true; do
+        secim="$(tui --title "Sunucu Kontrolü" --cancel-button "Geri" --default-item "$secim" --menu \
+            "Ping, isim çözümleme (DNS) ve port kontrolü:" 14 70 3 \
+            "1" "Sunucu listesini kontrol et ($(basename "$SUNUCU_LISTESI"))" \
+            "2" "Başka bir liste dosyası kontrol et" \
+            "3" "Tek bir sunucu kontrol et")" || return 0
+
+        case "$secim" in
+            1) tui_liste_kontrol "$SUNUCU_LISTESI" ;;
+            2) tui_baska_liste ;;
+            3) tui_tek_sunucu ;;
+        esac
+    done
+}
+
+tui_portlar() {
+    tui_calistir dinlenen_portlari_goster
+    tui_sonuc_goster "Dinlenen Portlar"
+}
+
 tui_ayarlar() {
     tui_calistir ayarlari_goster
     {
@@ -135,12 +227,16 @@ tui_ana_menu() {
         secim="$(tui --title "Ana Menü" --cancel-button "Çıkış" --default-item "$secim" --menu \
             "Yapmak istediğiniz işlemi seçin:" 16 64 7 \
             "1" "Ağ bilgileri (IP, ağ geçidi, DNS)" \
-            "2" "Ayarları göster" \
+            "2" "Sunucu kontrolü (ping, DNS, port)" \
+            "3" "Dinlenen portlar ve programlar" \
+            "6" "Ayarları göster" \
             "0" "Çıkış")" || break
 
         case "$secim" in
             1) tui_ag_bilgisi ;;
-            2) tui_ayarlar ;;
+            2) tui_sunucu_menusu ;;
+            3) tui_portlar ;;
+            6) tui_ayarlar ;;
             0) break ;;
         esac
     done
