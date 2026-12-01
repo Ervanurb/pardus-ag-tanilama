@@ -106,8 +106,11 @@ main() {
             henuz_hazir_degil "$1" "Faz 5"
             ;;
         --tui)
-            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" whiptail
-            henuz_hazir_degil "$1" "Faz 4"
+            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" whiptail crontab
+            # Arayüz dosyası yalnızca bu kipte yüklenir
+            # shellcheck source=ui/tui.sh
+            source "$PROJE_DIZINI/ui/tui.sh"
+            tui_baslat
             ;;
         --bilgi)
             bagimlilik_kontrol ip
