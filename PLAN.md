@@ -56,7 +56,7 @@ pardus-ag-tanilama/
 | 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | `lib/common.sh` (bağımlılık, yetki, ayar), `lib/core.sh` (komut çıkış kodları, girdi doğrulama) | [x] |
 
 README'deki son tabloda dosya **ve satır numarası** istenir; satırlar kod değiştikçe kaydığı için
-o tablo en son (Faz 6) doldurulur.
+o tablo en son (Faz 6) doldurulur. Kod değişirse README'deki satır numaraları da güncellenmeli.
 
 ## Fazlar
 
@@ -95,9 +95,10 @@ o tablo en son (Faz 6) doldurulur.
 - [x] Hataların Zenity hata penceresinde gösterilmesi
 
 ### Faz 6 — Test ve dokümantasyon
-- [ ] Pardus sanal makinede bütün kiplerin uçtan uca testi
-- [ ] ShellCheck uyarılarının giderilmesi
-- [ ] README: tanıtım, kurulum, bağımlılıklar, ekran görüntüleri, zorunlu özellikler tablosu (satır numaralı)
+- [x] Pardus sanal makinede bütün kiplerin uçtan uca testi (CLI çıkış kodları, cron, `env -i` ortamı, tr/C locale, TUI ve GUI ekranları)
+- [x] ShellCheck uyarılarının giderilmesi (0.10.0; yanlış uyarılar gerekçeli yorumla kapatıldı)
+- [x] README: tanıtım, kurulum, bağımlılıklar, zorunlu özellikler tablosu (satır numaralı)
+- [ ] Ekran görüntüleri `docs/` altına (dosya adları `docs/README.md`'de)
 - [ ] En az 3 dakikalık sesli YouTube videosu, bağlantısı README'ye
 
 ## Commit kuralları
