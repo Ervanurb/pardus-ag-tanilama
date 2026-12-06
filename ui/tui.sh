@@ -9,9 +9,6 @@
 readonly TUI_EN_AZ_SATIR=20
 readonly TUI_EN_AZ_SUTUN=80
 
-TUI_GECICI=""   # geçici dosyaların dizini (çıkışta silinir)
-TUI_CIKTI=""    # son işlemin stdout'u
-TUI_HATA=""     # son işlemin stderr'i (uyarı ve hata mesajları)
 TUI_YUKSEKLIK=0
 TUI_GENISLIK=0
 
@@ -47,40 +44,19 @@ tui_hata_goster() {
     tui --title "Hata" --msgbox "$1" 12 76
 }
 
-# Bir işlemi alt kabukta çalıştırır; stdout ve stderr ayrı dosyalara yazılır.
-# hata_ver alt kabukta exit yaptığı için arayüz kapanmaz, yalnızca çıkış kodu döner.
-# Kullanım: tui_calistir <fonksiyon> [argüman...]
-tui_calistir() {
-    ( "$@" ) > "$TUI_CIKTI" 2> "$TUI_HATA"
-}
-
-# Son işlemde hata_ver çağrıldı mı? (stderr'de "HATA:" ile başlayan satır)
-# Çıkış koduna bakılmaz: kontrol fonksiyonları başarısız sunucu için de 1 döner,
-# bu bir program hatası değildir.
-tui_hata_var_mi() {
-    grep -q '^HATA: ' "$TUI_HATA"
-}
-
 # Son işlemin sonucunu gösterir.
 # Hata varsa hata penceresi açılır; yoksa uyarılar çıktının başında, kaydırılabilir
 # bir metin penceresinde gösterilir. "kisa" verilirse küçük mesaj kutusu kullanılır.
 # Kullanım: tui_sonuc_goster <başlık> [kisa]
 tui_sonuc_goster() {
     local baslik="$1" bicim="${2:-}"
-    local gosterilecek="$TUI_GECICI/goster.txt"
+    local gosterilecek="$ARAYUZ_GECICI/goster.txt"
 
-    if tui_hata_var_mi; then
-        tui_hata_goster "$(sed 's/^HATA: //' "$TUI_HATA")"
+    if arayuz_hata_var_mi; then
+        tui_hata_goster "$(arayuz_hata_metni)"
         return 1
     fi
-
-    {
-        if [[ -s "$TUI_HATA" ]]; then
-            cat "$TUI_HATA"
-            echo
-        fi
-        cat "$TUI_CIKTI"
-    } > "$gosterilecek"
+    arayuz_sonuc_metni > "$gosterilecek"
 
     if [[ "$bicim" == "kisa" ]]; then
         tui --title "$baslik" --msgbox "$(cat "$gosterilecek")" 12 76
@@ -110,26 +86,14 @@ tui_metin_goster() {
 # --- Ekranlar ----------------------------------------------------------------
 
 tui_ag_bilgisi() {
-    tui_calistir ag_bilgisi_goster
+    arayuz_calistir ag_bilgisi_goster
     tui_sonuc_goster "Ağ Bilgileri"
-}
-
-# Sunucu listesini kontrol edip tabloyu yazar (CLI'deki tabloyla aynı).
-# Liste dosyası hatalıysa hata_ver alt kabukta çıkar, mesaj hata penceresinde görünür.
-liste_kontrol_tablosu() {
-    sunucu_listesi_kontrol "$1" | kontrol_sonuclarini_goster
-}
-
-# Tek bir sunucuyu kontrol edip tabloyu yazar.
-# Kullanım: tek_sunucu_tablosu <adres> [port...]
-tek_sunucu_tablosu() {
-    sunucu_kontrol "elle-girilen" "$@" | kontrol_sonuclarini_goster
 }
 
 tui_liste_kontrol() {
     local dosya="$1"
     tui_bekle "Sunucular kontrol ediliyor: $(basename "$dosya")\n\nHer sunucu için ping ve port denemesi birkaç saniye sürebilir."
-    tui_calistir liste_kontrol_tablosu "$dosya"
+    arayuz_calistir liste_kontrol_tablosu "$dosya"
     tui_sonuc_goster "Sunucu Kontrolü: $(basename "$dosya")"
 }
 
@@ -152,8 +116,7 @@ tui_baska_liste() {
 # Kullanıcıdan adres ve portları alıp tek bir sunucuyu kontrol eder.
 # Girdiler CLI'deki liste satırlarıyla aynı fonksiyonlarla doğrulanır.
 tui_tek_sunucu() {
-    local adres port_metni port
-    local portlar=()
+    local adres port_metni
 
     adres="$(tui --title "Tek Sunucu" --inputbox \
         "Sunucu adresi (IPv4 ya da alan adı, ör. pardus.org.tr):" 9 70)" || return 0
@@ -165,21 +128,13 @@ tui_tek_sunucu() {
 
     port_metni="$(tui --title "Tek Sunucu" --inputbox \
         "Kontrol edilecek TCP portları (virgülle ayırın, ör. 80,443).\nBoş bırakılırsa yalnızca DNS ve ping kontrol edilir:" 10 70)" || return 0
-    # Boşlukları sil: "80, 443" de kabul edilsin
-    port_metni="${port_metni// /}"
-    if [[ -n "$port_metni" ]]; then
-        IFS=',' read -r -a portlar <<< "$port_metni"
-        for port in "${portlar[@]}"; do
-            if ! port_gecerli_mi "$port"; then
-                tui_hata_goster "Geçersiz port: '$port'\n\nPort 1 ile 65535 arasında bir sayı olmalı."
-                log_yaz "UYARI" "TUI: geçersiz port girildi: '$port'"
-                return 1
-            fi
-        done
+    if ! port_metnini_coz "$port_metni"; then
+        tui_hata_goster "Geçersiz port: '$ARAYUZ_HATALI_PORT'\n\nPort 1 ile 65535 arasında bir sayı olmalı."
+        return 1
     fi
 
     tui_bekle "$adres kontrol ediliyor..."
-    tui_calistir tek_sunucu_tablosu "$adres" "${portlar[@]}"
+    arayuz_calistir tek_sunucu_tablosu "$adres" "${ARAYUZ_PORTLAR[@]}"
     tui_sonuc_goster "Sunucu Kontrolü: $adres"
 }
 
@@ -202,32 +157,24 @@ tui_sunucu_menusu() {
 }
 
 tui_portlar() {
-    tui_calistir dinlenen_portlari_goster
+    arayuz_calistir dinlenen_portlari_goster
     tui_sonuc_goster "Dinlenen Portlar"
 }
 
 # Rapor oluşturur ve rapor dosyasının içeriğini gösterir.
 tui_rapor() {
-    local rapor_dosyasi gosterilecek="$TUI_GECICI/rapor.txt"
+    local rapor_dosyasi gosterilecek="$ARAYUZ_GECICI/rapor.txt"
 
     tui_bekle "Rapor hazırlanıyor...\nAğ bilgileri toplanıyor ve sunucu listesi kontrol ediliyor."
-    tui_calistir rapor_olustur
-    if tui_hata_var_mi; then
-        tui_hata_goster "$(sed 's/^HATA: //' "$TUI_HATA")"
+    arayuz_calistir rapor_olustur
+    if arayuz_hata_var_mi; then
+        tui_hata_goster "$(arayuz_hata_metni)"
         return 1
     fi
 
     # rapor_olustur stdout'a yalnızca dosyanın yolunu yazar
-    rapor_dosyasi="$(head -n 1 "$TUI_CIKTI")"
-    {
-        echo "Rapor kaydedildi: $rapor_dosyasi"
-        echo
-        if [[ -s "$TUI_HATA" ]]; then
-            cat "$TUI_HATA"
-            echo
-        fi
-        cat "$rapor_dosyasi"
-    } > "$gosterilecek"
+    rapor_dosyasi="$(head -n 1 "$ARAYUZ_CIKTI")"
+    rapor_ekran_metni "$rapor_dosyasi" > "$gosterilecek"
     tui_metin_goster "Rapor: $(basename "$rapor_dosyasi")" "$gosterilecek"
 }
 
@@ -242,7 +189,7 @@ tui_cron_ekle() {
         10 70 "${mevcut:-30}")" || return 0
 
     # Doğrulama cron_ekle içinde yapılır; hatalı değer hata penceresinde gösterilir
-    tui_calistir cron_ekle "$dakika"
+    arayuz_calistir cron_ekle "$dakika"
     tui_sonuc_goster "Zamanlama" kisa
 }
 
@@ -256,7 +203,7 @@ tui_cron_kaldir() {
         "Rapor görevi cron'dan kaldırılsın mı?\nCrontab'daki diğer görevlerinize dokunulmaz." \
         9 70 || return 0
 
-    tui_calistir cron_kaldir
+    arayuz_calistir cron_kaldir
     tui_sonuc_goster "Zamanlama" kisa
 }
 
@@ -279,12 +226,7 @@ tui_cron_menusu() {
 }
 
 tui_ayarlar() {
-    tui_calistir ayarlari_goster
-    {
-        echo
-        echo "Ayar dosyası: ${AGTANI_AYAR:-$PROJE_DIZINI/agtani.conf}"
-        echo "Her ayar AGTANI_<AYAR> ortam değişkeniyle ezilebilir."
-    } >> "$TUI_CIKTI"
+    arayuz_calistir ayarlar_metni
     tui_sonuc_goster "Geçerli Ayarlar"
 }
 
@@ -335,13 +277,8 @@ tui_baslat() {
             "$KOD_HATALI_GIRDI"
     fi
 
-    if ! TUI_GECICI="$(mktemp -d 2>> "$LOG_DOSYASI")"; then
-        hata_ver "Geçici dizin oluşturulamadı, ayrıntı için: $LOG_DOSYASI"
-    fi
-    TUI_CIKTI="$TUI_GECICI/cikti.txt"
-    TUI_HATA="$TUI_GECICI/hata.txt"
-    # Çıkışta (Ctrl+C dahil) geçici dosyaları sil ve ekranı temizle
-    trap 'rm -rf "$TUI_GECICI"; clear' EXIT
+    # Çıkışta geçici dosyalar silinir ve ekran temizlenir
+    arayuz_hazirla clear
 
     tui_boyut_hesapla
     log_yaz "BILGI" "Terminal arayüzü açıldı"

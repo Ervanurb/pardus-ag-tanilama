@@ -107,7 +107,9 @@ main() {
             ;;
         --tui)
             bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" whiptail crontab
-            # Arayüz dosyası yalnızca bu kipte yüklenir
+            # Arayüz dosyaları yalnızca bu kipte yüklenir
+            # shellcheck source=lib/arayuz.sh
+            source "$PROJE_DIZINI/lib/arayuz.sh"
             # shellcheck source=ui/tui.sh
             source "$PROJE_DIZINI/ui/tui.sh"
             tui_baslat
