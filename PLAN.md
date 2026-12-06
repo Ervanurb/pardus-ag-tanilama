@@ -23,6 +23,7 @@ pardus-ag-tanilama/
 │  ├─ common.sh       # log, hata, ayar okuma, bağımlılık ve yetki kontrolü
 │  ├─ core.sh         # ağ işlevleri (Faz 2)
 │  ├─ rapor.sh        # tarihli rapor dosyası ve sunucu özeti (Faz 3)
+│  ├─ arayuz.sh       # TUI ve GUI'nin ortak yardımcıları (Faz 5)
 │  └─ cron.sh         # cron'a ekleme / kaldırma / durum (Faz 3)
 ├─ ui/
 │  ├─ tui.sh          # whiptail ekranları (Faz 4)
@@ -43,7 +44,7 @@ pardus-ag-tanilama/
 
 | No | Özellik | Nerede karşılanacak | Durum |
 | --- | --- | --- | --- |
-| 1 | Üç çalışma kipi (GUI, TUI, CLI), parametreyle seçim | `agtani.sh` (case), `ui/tui.sh` ✅, `ui/gui.sh` (Faz 5) | [ ] |
+| 1 | Üç çalışma kipi (GUI, TUI, CLI), parametreyle seçim | `agtani.sh` (case), `ui/tui.sh`, `ui/gui.sh`, ortak: `lib/arayuz.sh` | [x] |
 | 2 | Cron ile zamanlama (ekle / kaldır) | `lib/cron.sh` (`--cron-ekle`, `--cron-kaldir`, `--cron-durum`) | [x] |
 | 3 | Tarihli log (`>>` ve `2>>`) | `lib/common.sh` → `log_yaz`, `lib/core.sh` (komut hataları `2>>`) | [x] |
 | 4 | En az 3 fonksiyon | bütün dosyalar | [x] |
@@ -87,11 +88,11 @@ o tablo en son (Faz 6) doldurulur.
 - [x] Rapor ve cron ayar ekranları (kaldırmadan önce onay, menüde güncel cron durumu)
 - [x] Hataların whiptail kutusunda gösterilmesi (lib/ fonksiyonları alt kabukta çalışır; `hata_ver` arayüzü kapatmaz)
 
-### Faz 5 — GUI (Zenity)
-- [ ] Ana menü
-- [ ] Ekranlar (TUI ile aynı core fonksiyonlarını kullanır)
-- [ ] Uzun işlemlerde ilerleme penceresi
-- [ ] Hataların Zenity hata penceresinde gösterilmesi
+### Faz 5 — GUI (Zenity) ✅
+- [x] Ana menü (`--gui`; masaüstü oturumu yoksa anlaşılır hata)
+- [x] Ekranlar (TUI ile aynı core fonksiyonlarını kullanır; ortak yardımcılar `lib/arayuz.sh`'de)
+- [x] Uzun işlemlerde ilerleme penceresi (liste kontrolünde yüzde, rapor ve tek sunucuda hareketli çubuk; İptal süreç ağacını durdurur)
+- [x] Hataların Zenity hata penceresinde gösterilmesi
 
 ### Faz 6 — Test ve dokümantasyon
 - [ ] Pardus sanal makinede bütün kiplerin uçtan uca testi
