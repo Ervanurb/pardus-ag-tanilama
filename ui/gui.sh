@@ -64,16 +64,32 @@ gui_menu() {
         --width=480 --height="$yukseklik" --ok-label="Seç" --cancel-label="$iptal" "$@"
 }
 
-# Arka planda çalışan bir işlemi ve onun başlattığı ping, nc gibi komutları durdurur.
-gui_islemi_durdur() {
-    pkill -TERM -P "$1" 2>/dev/null
+# Bir sürecin bütün alt süreçlerini (ping, nc ve onları çalıştıran alt kabuklar) en
+# alttan başlayarak, sonra sürecin kendisini durdurur. Rapor gibi işlemlerde ping bir
+# alt kabuğun da altında çalıştığı için yalnızca doğrudan çocuklar yetmez.
+surec_agacini_durdur() {
+    local cocuk
+    for cocuk in $(pgrep -P "$1"); do
+        surec_agacini_durdur "$cocuk"
+    done
     kill -TERM "$1" 2>/dev/null
-    wait "$1" 2>/dev/null
+}
+
+# Arka planda çalışan işlemi durdurur ve bitmesini bekler.
+# Süslü parantezin 2>/dev/null'u, bash'in öldürülen iş için yazdığı "Sonlandırıldı"
+# satırının GUI'yi başlatan terminale düşmesini engeller.
+gui_islemi_durdur() {
+    {
+        surec_agacini_durdur "$1"
+        wait "$1"
+    } 2>/dev/null
 }
 
 # Bir işlemi arka planda çalıştırırken hareketli bir bekleme çubuğu gösterir.
 # Ne kadar süreceği bilinmeyen işlemler (tek sunucu, rapor) için kullanılır.
-# İptal edilirse işlem durdurulur ve 1 döner.
+# Yalnızca İptal edilirse 1 döner (işlem durdurulur). İşlemin kendi çıkış kodu
+# döndürülmez: başarısız sunucu varken de 1 döndüğü için İptal ile karışırdı.
+# Sonuç ve hatalar ARAYUZ_CIKTI / ARAYUZ_HATA dosyalarından okunur.
 # Kullanım: gui_bekleyerek_calistir <mesaj> <fonksiyon> [argüman...]
 gui_bekleyerek_calistir() {
     local mesaj="$1" pid
@@ -98,6 +114,7 @@ gui_bekleyerek_calistir() {
         return 1
     fi
     wait "$pid"
+    return 0
 }
 
 # --- Ekranlar ----------------------------------------------------------------
@@ -210,6 +227,69 @@ gui_portlar() {
     gui_sonuc_goster "Dinlenen Portlar"
 }
 
+# Rapor oluşturur ve rapor dosyasının içeriğini gösterir.
+gui_rapor() {
+    local rapor_dosyasi gosterilecek="$ARAYUZ_GECICI/rapor.txt"
+
+    gui_bekleyerek_calistir "Rapor hazırlanıyor: ağ bilgileri toplanıyor ve sunucular kontrol ediliyor..." \
+        rapor_olustur || return 0
+    if arayuz_hata_var_mi; then
+        gui_hata_goster "$(arayuz_hata_metni)"
+        return 1
+    fi
+
+    # rapor_olustur stdout'a yalnızca dosyanın yolunu yazar
+    rapor_dosyasi="$(head -n 1 "$ARAYUZ_CIKTI")"
+    rapor_ekran_metni "$rapor_dosyasi" > "$gosterilecek"
+    gui_metin_goster "Rapor: $(basename "$rapor_dosyasi")" "$gosterilecek"
+}
+
+# Rapor görevini ekler ya da aralığını değiştirir. Aralık kaydırma çubuğuyla seçilir,
+# bu yüzden 1-59 dışında bir değer girilemez; cron_ekle yine de kendi doğrulamasını yapar.
+gui_cron_ekle() {
+    local dakika mevcut
+    # Görev varsa şu anki aralık başlangıç değeri olur
+    mevcut="$(cron_satiri | sed -nE 's|^\*/([0-9]+) .*|\1|p')"
+
+    dakika="$(gui --scale --title="$GUI_BASLIK - Zamanlama" --width=440 \
+        --text="Rapor kaç dakikada bir oluşturulsun?" \
+        --min-value=1 --max-value=59 --step=1 --value="${mevcut:-30}")" || return 0
+
+    arayuz_calistir cron_ekle "$dakika"
+    gui_sonuc_goster "Zamanlama" kisa
+}
+
+# Rapor görevini onay alarak kaldırır.
+gui_cron_kaldir() {
+    if [[ -z "$(cron_satiri)" ]]; then
+        gui_bilgi_goster "Zamanlama" "Rapor görevi cron'da tanımlı değil, kaldırılacak bir şey yok."
+        return 0
+    fi
+    gui --question --title="$GUI_BASLIK - Zamanlama" --no-markup --width=420 \
+        --text="Rapor görevi cron'dan kaldırılsın mı?
+Crontab'daki diğer görevlerinize dokunulmaz." || return 0
+
+    arayuz_calistir cron_kaldir
+    gui_sonuc_goster "Zamanlama" kisa
+}
+
+gui_cron_menusu() {
+    local secim durum
+
+    while true; do
+        # Listenin üstünde güncel durum gösterilir (her dönüşte yeniden okunur)
+        durum="$(cron_durumu 2>&1)"
+        secim="$(gui_menu "Zamanlama (cron)" "$durum" 280 "Geri" \
+            "1" "Rapor görevini ekle / aralığını değiştir" \
+            "2" "Rapor görevini kaldır")" || return 0
+
+        case "$secim" in
+            1) gui_cron_ekle ;;
+            2) gui_cron_kaldir ;;
+        esac
+    done
+}
+
 gui_ayarlar() {
     arayuz_calistir ayarlar_metni
     gui_sonuc_goster "Geçerli Ayarlar"
@@ -226,12 +306,16 @@ gui_ana_menu() {
             "1" "Ağ bilgileri (IP, ağ geçidi, DNS)" \
             "2" "Sunucu kontrolü (ping, DNS, port)" \
             "3" "Dinlenen portlar ve programlar" \
+            "4" "Rapor oluştur" \
+            "5" "Zamanlama (cron ile otomatik rapor)" \
             "6" "Ayarları göster")" || break
 
         case "$secim" in
             1) gui_ag_bilgisi ;;
             2) gui_sunucu_menusu ;;
             3) gui_portlar ;;
+            4) gui_rapor ;;
+            5) gui_cron_menusu ;;
             6) gui_ayarlar ;;
             # Seçim yapmadan "Seç"e basılırsa menü yeniden gösterilir
         esac
