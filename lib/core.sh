@@ -223,6 +223,9 @@ sunucu_listesi_kontrol() {
         hata_ver "Sunucu listesi okunamıyor (izin yok): $dosya" "$KOD_YETKI_YOK"
     fi
 
+    # SC2094: Döngü liste dosyasını okur; uyari_ver ise log dosyasına yazar (farklı dosyalar).
+    # ShellCheck, uyarı metnindeki $(basename "$dosya") yüzünden aynı dosya sanıyor.
+    # shellcheck disable=SC2094
     while read -r ad adres port_metni fazla; do
         satir_no=$((satir_no + 1))
 

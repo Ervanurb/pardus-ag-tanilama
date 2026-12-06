@@ -3,6 +3,10 @@
 # Ortak yardımcı fonksiyonlar: günlük (log) tutma, hata mesajları, ayar okuma,
 # bağımlılık ve yetki kontrolleri.
 # Bu dosya doğrudan çalıştırılmaz, agtani.sh tarafından source edilir.
+#
+# SC2034: Buradaki ayar değişkenleri ve sabitler, bu dosyayı source eden diğer dosyalarda
+# kullanılır. Dosya tek başına kontrol edildiğinde ShellCheck bunu göremez.
+# shellcheck disable=SC2034
 
 # Çıkış kodları
 readonly KOD_HATALI_GIRDI=2

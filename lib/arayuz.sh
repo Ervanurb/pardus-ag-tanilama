@@ -4,6 +4,10 @@
 # Arayüzler ağ işlerini kendileri yapmaz; lib/ fonksiyonlarını buradaki yardımcılarla
 # alt kabukta çalıştırır ve çıktıyı kendi pencerelerinde gösterir.
 # Bu dosya yalnızca --tui ve --gui kiplerinde source edilir.
+#
+# SC2034: ARAYUZ_* değişkenleri ui/tui.sh ve ui/gui.sh'de okunur. Dosya tek başına
+# kontrol edildiğinde ShellCheck bunu göremez.
+# shellcheck disable=SC2034
 
 ARAYUZ_GECICI=""   # geçici dosyaların dizini (çıkışta silinir)
 ARAYUZ_CIKTI=""    # son işlemin stdout'u
