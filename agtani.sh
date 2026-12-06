@@ -56,11 +56,6 @@ Diğer:
 EOF
 }
 
-# Henüz yazılmamış işlemler için geçici mesaj
-henuz_hazir_degil() {
-    hata_ver "'$1' işlemi henüz eklenmedi ($2)."
-}
-
 # Sunucu listesini kontrol edip sonuç tablosunu basar.
 # Çıkış kodu: 0 hepsi başarılı, 1 en az bir kontrol başarısız, 2+ dosya hatası.
 kontrol_calistir() {
@@ -102,8 +97,13 @@ main() {
     # arayüz kipleri ayrıca kendi araçlarını ister.
     case "$1" in
         --gui)
-            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" zenity
-            henuz_hazir_degil "$1" "Faz 5"
+            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" zenity crontab
+            # Arayüz dosyaları yalnızca bu kipte yüklenir
+            # shellcheck source=lib/arayuz.sh
+            source "$PROJE_DIZINI/lib/arayuz.sh"
+            # shellcheck source=ui/gui.sh
+            source "$PROJE_DIZINI/ui/gui.sh"
+            gui_baslat
             ;;
         --tui)
             bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" whiptail crontab
