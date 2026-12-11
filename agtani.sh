@@ -28,6 +28,8 @@ source "$PROJE_DIZINI/lib/core.sh"
 source "$PROJE_DIZINI/lib/rapor.sh"
 # shellcheck source=lib/cron.sh
 source "$PROJE_DIZINI/lib/cron.sh"
+# shellcheck source=lib/sihirbaz.sh
+source "$PROJE_DIZINI/lib/sihirbaz.sh"
 
 # Kullanım bilgisini ekrana yazar
 kullanim_goster() {
@@ -44,6 +46,7 @@ Komut satırı işlemleri:
   --bilgi               IP adresi, ağ geçidi ve DNS bilgilerini gösterir
   --kontrol [dosya]     Sunucu listesini kontrol eder (ping, DNS, port)
   --portlar             Dinlenen portları ve programları listeler
+  --sihirbaz            İnternet sorununu adım adım tanılar (IP, ağ geçidi, dış ağ, DNS, web)
   --rapor [dosya]       Kontrol sonuçlarını rapor dosyasına yazar
   --cron-ekle <dakika>  Rapor üretimini belirtilen aralıkla cron'a ekler
   --cron-kaldir         Rapor görevini cron'dan kaldırır
@@ -81,6 +84,16 @@ rapor_calistir() {
     fi
     echo "Rapor oluşturuldu: $rapor_dosyasi"
     grep -E '^Özet:' "$rapor_dosyasi"
+    return "$kod"
+}
+
+# İnternet sihirbazını çalıştırıp sonucu ekrana yazar.
+# Çıkış kodu: 0 bağlantı çalışıyor, 1 sorun bulundu.
+sihirbaz_calistir() {
+    local sonuclar kod
+    sonuclar="$(internet_sihirbazi)"
+    kod=$?
+    sihirbaz_sonucunu_goster <<< "$sonuclar"
     return "$kod"
 }
 
@@ -125,6 +138,10 @@ main() {
         --portlar)
             bagimlilik_kontrol ss
             dinlenen_portlari_goster
+            ;;
+        --sihirbaz)
+            bagimlilik_kontrol ip ping host nc
+            sihirbaz_calistir
             ;;
         --rapor)
             bagimlilik_kontrol ip ping host nc
