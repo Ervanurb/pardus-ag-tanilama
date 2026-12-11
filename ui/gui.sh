@@ -222,6 +222,41 @@ gui_sunucu_menusu() {
     done
 }
 
+# İnternet sihirbazını, hangi adımda olduğunu gösteren bir ilerleme çubuğuyla çalıştırır.
+# Sihirbaz her adımın sonucunu bir satır olarak yazdığı için ilerleme satır sayısından
+# hesaplanır; sıradaki adımın başlığı pencerede gösterilir.
+gui_sihirbaz() {
+    local ham="$ARAYUZ_GECICI/sihirbaz.txt"
+    local toplam=${#SIHIRBAZ_ADIMLARI[@]} pid biten sonraki
+
+    ( internet_sihirbazi ) > "$ham" 2> "$ARAYUZ_HATA" &
+    pid=$!
+
+    {
+        while kill -0 "$pid" 2>/dev/null; do
+            biten="$(grep -c '^[0-9]' "$ham")"
+            if (( biten < toplam )); then
+                sonraki="${SIHIRBAZ_BASLIK[${SIHIRBAZ_ADIMLARI[$biten]}]}"
+                echo $(( biten * 100 / toplam ))
+                echo "# Adım $((biten + 1))/$toplam: $sonraki"
+            fi
+            sleep 0.3
+        done
+        echo 100
+    } | gui --progress --auto-close --percentage=0 --width=460 \
+            --title="$GUI_BASLIK - İnternet Sorunu Tanılama" --text="İnternet bağlantısı kontrol ediliyor..."
+
+    if (( PIPESTATUS[1] != 0 )); then
+        gui_islemi_durdur "$pid"
+        log_yaz "BILGI" "GUI: sihirbaz kullanıcı tarafından iptal edildi"
+        return 1
+    fi
+    wait "$pid"
+
+    sihirbaz_sonucunu_goster < "$ham" > "$ARAYUZ_CIKTI"
+    gui_sonuc_goster "İnternet Sorunu Tanılama"
+}
+
 gui_portlar() {
     arayuz_calistir dinlenen_portlari_goster
     gui_sonuc_goster "Dinlenen Portlar"
@@ -302,21 +337,23 @@ gui_ana_menu() {
 
     while true; do
         # Çıkış düğmesi ya da pencereyi kapatmak döngüyü bitirir
-        secim="$(gui_menu "Ana Menü" "Yapmak istediğiniz işlemi seçin:" 340 "Çıkış" \
+        secim="$(gui_menu "Ana Menü" "Yapmak istediğiniz işlemi seçin:" 380 "Çıkış" \
             "1" "Ağ bilgileri (IP, ağ geçidi, DNS)" \
-            "2" "Sunucu kontrolü (ping, DNS, port)" \
-            "3" "Dinlenen portlar ve programlar" \
-            "4" "Rapor oluştur" \
-            "5" "Zamanlama (cron ile otomatik rapor)" \
-            "6" "Ayarları göster")" || break
+            "2" "İnternet sorunu tanılama sihirbazı" \
+            "3" "Sunucu kontrolü (ping, DNS, port)" \
+            "4" "Dinlenen portlar ve programlar" \
+            "5" "Rapor oluştur" \
+            "6" "Zamanlama (cron ile otomatik rapor)" \
+            "7" "Ayarları göster")" || break
 
         case "$secim" in
             1) gui_ag_bilgisi ;;
-            2) gui_sunucu_menusu ;;
-            3) gui_portlar ;;
-            4) gui_rapor ;;
-            5) gui_cron_menusu ;;
-            6) gui_ayarlar ;;
+            2) gui_sihirbaz ;;
+            3) gui_sunucu_menusu ;;
+            4) gui_portlar ;;
+            5) gui_rapor ;;
+            6) gui_cron_menusu ;;
+            7) gui_ayarlar ;;
             # Seçim yapmadan "Seç"e basılırsa menü yeniden gösterilir
         esac
     done

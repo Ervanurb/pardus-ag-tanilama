@@ -62,11 +62,11 @@ sihirbaz_gecit() {
 # Bazı modemler ping'e yanıt vermez. O durumda dış ağa erişim varsa ağ geçidi
 # çalışıyor demektir; adım başarılı sayılır ve not düşülür.
 sihirbaz_gecit_erisim() {
-    local adres gecikme dis
+    local adres gecikme
     read -r adres _ < <(ag_gecidi)
     if gecikme="$(ping_at "$adres")"; then
         echo "$adres yanıt veriyor, ortalama ${gecikme:-?} ms"
-    elif dis="$(sihirbaz_dis_erisim)"; then
+    elif sihirbaz_dis_erisim > /dev/null; then
         echo "$adres ping'e yanıt vermiyor ama dış ağa ulaşılıyor (modem ping'i engelliyor olabilir)"
     else
         echo "$adres yanıt vermiyor"

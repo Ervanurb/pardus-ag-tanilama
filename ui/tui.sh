@@ -156,6 +156,12 @@ tui_sunucu_menusu() {
     done
 }
 
+tui_sihirbaz() {
+    tui_bekle "İnternet bağlantısı adım adım kontrol ediliyor...\nArayüz, ağ geçidi, dış ağ, DNS ve web bağlantısı."
+    arayuz_calistir sihirbaz_calistir
+    tui_sonuc_goster "İnternet Sorunu Tanılama"
+}
+
 tui_portlar() {
     arayuz_calistir dinlenen_portlari_goster
     tui_sonuc_goster "Dinlenen Portlar"
@@ -239,22 +245,24 @@ tui_ana_menu() {
         # İptal (Esc) ya da Çıkış seçilirse döngü biter.
         # --default-item: bir ekrandan dönünce imleç son seçilen maddede kalır.
         secim="$(tui --title "Ana Menü" --cancel-button "Çıkış" --default-item "$secim" --menu \
-            "Yapmak istediğiniz işlemi seçin:" 16 64 7 \
+            "Yapmak istediğiniz işlemi seçin:" 17 64 8 \
             "1" "Ağ bilgileri (IP, ağ geçidi, DNS)" \
-            "2" "Sunucu kontrolü (ping, DNS, port)" \
-            "3" "Dinlenen portlar ve programlar" \
-            "4" "Rapor oluştur" \
-            "5" "Zamanlama (cron ile otomatik rapor)" \
-            "6" "Ayarları göster" \
+            "2" "İnternet sorunu tanılama sihirbazı" \
+            "3" "Sunucu kontrolü (ping, DNS, port)" \
+            "4" "Dinlenen portlar ve programlar" \
+            "5" "Rapor oluştur" \
+            "6" "Zamanlama (cron ile otomatik rapor)" \
+            "7" "Ayarları göster" \
             "0" "Çıkış")" || break
 
         case "$secim" in
             1) tui_ag_bilgisi ;;
-            2) tui_sunucu_menusu ;;
-            3) tui_portlar ;;
-            4) tui_rapor ;;
-            5) tui_cron_menusu ;;
-            6) tui_ayarlar ;;
+            2) tui_sihirbaz ;;
+            3) tui_sunucu_menusu ;;
+            4) tui_portlar ;;
+            5) tui_rapor ;;
+            6) tui_cron_menusu ;;
+            7) tui_ayarlar ;;
             0) break ;;
         esac
     done
