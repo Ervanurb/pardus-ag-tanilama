@@ -114,6 +114,6 @@ Zorunlu maddeler bittikten sonra değerlendirilecek fikirler:
 
 - [x] İnternet sorunu tanılama sihirbazı (arayüz → ağ geçidi → dış IP → DNS adım adım): `--sihirbaz`, `lib/sihirbaz.sh`, TUI ve GUI menüsünde
 - [x] Son raporu bir öncekiyle karşılaştırıp değişen sunucuları bildirme: rapora "Önceki Rapora Göre Değişiklikler" bölümü (`lib/rapor.sh`)
-- [ ] Ping gecikmesi istatistikleri (ortalama / en düşük / en yüksek), eşik aşılınca "yavaş"
+- [x] Ping gecikmesi istatistikleri (ortalama / en düşük / en yüksek), eşik aşılınca "yavaş": `YAVAS_ESIK` ayarı, `[ !! ]` etiketi, özet ve raporda YAVAŞ
 - [ ] İzin verilen port listesi dışında dinlenen port için uyarı
 - [x] Cron'da sunucu düşerse `notify-send` ile bildirim: `notify-send` yoksa `gdbus`; `BILDIRIM` ayarı
