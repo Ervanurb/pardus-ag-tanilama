@@ -131,7 +131,9 @@ ag_bilgisi_goster() {
 #
 # Kontrol fonksiyonları sonucu sekmeyle ayrılmış tek bir satır olarak yazar:
 #   ad <TAB> adres <TAB> kontrol <TAB> sonuç <TAB> ayrıntı
-# sonuç: BASARILI, BASARISIZ ya da ATLANDI. Ekran, rapor ve arayüzler bu satırları
+# sonuç: BASARILI, YAVAS, BASARISIZ ya da ATLANDI. YAVAS erişilebilir ama ortalama ping
+# gecikmesi YAVAS_ESIK'i aşmış demektir; uyarıdır, başarısızlık sayılmaz.
+# Ekran, rapor ve arayüzler bu satırları
 # kendi biçimlerinde gösterir; kontrol kodu tek bir yerde kalır.
 
 # Tek bir sonuç satırı yazar.
@@ -147,12 +149,30 @@ isim_coz() {
                END { if (!bulundu && v6) print v6; exit !(bulundu || v6) }'
 }
 
-# Adrese ping atar, başarılıysa ortalama gecikmeyi (ms) yazar.
-ping_at() {
+# Adrese ping atar, başarılıysa gecikme istatistiklerini yazar:
+#   "en_düşük ortalama en_yüksek kayıp"   ör. "9.1 9.3 9.6 0"   (ms, bir basamağa yuvarlanmış; kayıp yüzde)
+ping_istatistikleri() {
     local cikti
     cikti="$(ping -c "$PING_SAYISI" -W "$ZAMAN_ASIMI" "$1" 2>> "$LOG_DOSYASI")" || return 1
-    # Son satır: rtt min/avg/max/mdev = 9.1/9.3/9.6/0.2 ms  ->  5. alan ortalama
-    awk -F'/' '/^(rtt|round-trip)/ { print $5 }' <<< "$cikti"
+    # "3 packets transmitted, 3 received, 0% packet loss, time 2003ms"
+    # "rtt min/avg/max/mdev = 9.1/9.3/9.6/0.2 ms"  ->  '/' ve '=' ile bölününce 5, 6, 7. alanlar
+    # LC_ALL=C: Türkçe locale'de ondalık ayırıcı virgüldür; awk "9.3"ü 9 okur ve "9,3" yazar.
+    LC_ALL=C awk -F'[/=]' '/packet loss/ { if (match($0, /[0-9.]+% packet loss/)) kayip = substr($0, RSTART, RLENGTH - 13) }
+                  /^(rtt|round-trip)/ { gsub(/ /, ""); printf "%.1f %.1f %.1f %s\n", $5, $6, $7, kayip + 0 }' <<< "$cikti"
+}
+
+# Adrese ping atar, başarılıysa yalnızca ortalama gecikmeyi (ms) yazar.
+ping_at() {
+    local en_dusuk ortalama en_yuksek kayip
+    read -r en_dusuk ortalama en_yuksek kayip < <(ping_istatistikleri "$1") || return 1
+    echo "$ortalama"
+}
+
+# Gecikme (ms, ondalıklı olabilir) eşikten büyük mü? Bash ondalık sayı karşılaştıramaz, awk ile yapılır
+# (ondalık ayırıcı nokta olsun diye C locale'inde).
+# Kullanım: esigi_asiyor_mu <gecikme> <eşik>
+esigi_asiyor_mu() {
+    LC_ALL=C awk -v g="$1" -v e="$2" 'BEGIN { exit !(g + 0 > e + 0) }'
 }
 
 # Adresin verilen TCP portuna bağlanılabiliyor mu?
@@ -165,7 +185,7 @@ port_acik_mi() {
 sunucu_kontrol() {
     local ad="$1" adres="$2"
     shift 2
-    local port gecikme cozulen
+    local port cozulen en_dusuk ortalama en_yuksek kayip ayrinti
     local basarisiz_var=0
 
     # 1) İsim çözümleme. IP adresi verilmişse gerek yok.
@@ -185,8 +205,16 @@ sunucu_kontrol() {
     fi
 
     # 2) Erişilebilirlik
-    if gecikme="$(ping_at "$adres")"; then
-        sonuc_yaz "$ad" "$adres" "PING" "BASARILI" "ortalama ${gecikme:-?} ms"
+    if read -r en_dusuk ortalama en_yuksek kayip < <(ping_istatistikleri "$adres") && [[ -n "$ortalama" ]]; then
+        # ping'in kendi gösterimi gibi: en düşük/ortalama/en yüksek
+        ayrinti="min/ort/maks $en_dusuk/$ortalama/$en_yuksek ms"
+        [[ "${kayip:-0}" != "0" ]] && ayrinti+=", %$kayip kayıp"
+        if esigi_asiyor_mu "$ortalama" "$YAVAS_ESIK"; then
+            sonuc_yaz "$ad" "$adres" "PING" "YAVAS" "yavaş, $ayrinti (eşik $YAVAS_ESIK)"
+            log_yaz "UYARI" "$ad ($adres): yavaş, ortalama $ortalama ms > $YAVAS_ESIK ms"
+        else
+            sonuc_yaz "$ad" "$adres" "PING" "BASARILI" "$ayrinti"
+        fi
     else
         sonuc_yaz "$ad" "$adres" "PING" "BASARISIZ" "yanıt yok"
         basarisiz_var=1
@@ -265,12 +293,13 @@ sunucu_listesi_kontrol() {
 # Kullanım: sunucu_listesi_kontrol | kontrol_sonuclarini_goster
 kontrol_sonuclarini_goster() {
     local ad adres kontrol sonuc ayrinti etiket
-    local basarili=0 basarisiz=0 atlanan=0
+    local basarili=0 yavas=0 basarisiz=0 atlanan=0
 
     printf '%-6s  %-14s %-22s %-10s %s\n' "DURUM" "SUNUCU" "ADRES" "KONTROL" "AYRINTI"
     while IFS=$'\t' read -r ad adres kontrol sonuc ayrinti; do
         case "$sonuc" in
             BASARILI)  etiket="[ OK ]"; basarili=$((basarili + 1)) ;;
+            YAVAS)     etiket="[ !! ]"; yavas=$((yavas + 1)) ;;
             BASARISIZ) etiket="[HATA]"; basarisiz=$((basarisiz + 1)) ;;
             *)         etiket="[ -- ]"; atlanan=$((atlanan + 1)) ;;
         esac
@@ -278,7 +307,11 @@ kontrol_sonuclarini_goster() {
     done
 
     echo
-    echo "Özet: $basarili başarılı, $basarisiz başarısız, $atlanan atlandı"
+    if [[ $yavas -gt 0 ]]; then
+        echo "Özet: $basarili başarılı, $yavas yavaş, $basarisiz başarısız, $atlanan atlandı"
+    else
+        echo "Özet: $basarili başarılı, $basarisiz başarısız, $atlanan atlandı"
+    fi
 }
 
 # --- Dinlenen portlar ------------------------------------------------------

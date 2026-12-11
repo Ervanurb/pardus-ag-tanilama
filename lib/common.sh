@@ -19,10 +19,11 @@ RAPOR_DIZINI="$PROJE_DIZINI/raporlar"
 SUNUCU_LISTESI="$PROJE_DIZINI/sunucular.txt"
 ZAMAN_ASIMI=3
 PING_SAYISI=3
+YAVAS_ESIK=200
 BILDIRIM="evet"
 
 # Ayar dosyasında ve ortam değişkenlerinde kabul edilen anahtarlar
-AYAR_ANAHTARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI ZAMAN_ASIMI PING_SAYISI BILDIRIM)
+AYAR_ANAHTARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI ZAMAN_ASIMI PING_SAYISI YAVAS_ESIK BILDIRIM)
 # Bu anahtarlar dosya yoludur; göreli yazılırsa proje dizinine göre çözülür
 YOL_AYARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI)
 
@@ -85,7 +86,7 @@ ayar_ata() {
     fi
 
     case "$anahtar" in
-        ZAMAN_ASIMI|PING_SAYISI)
+        ZAMAN_ASIMI|PING_SAYISI|YAVAS_ESIK)
             if ! sayi_mi "$deger"; then
                 uyari_ver "$anahtar pozitif bir tam sayı olmalı ($kaynak): '$deger'. Varsayılan kullanılıyor: ${!anahtar}"
                 return 1
