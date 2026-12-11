@@ -1,6 +1,7 @@
 # Pardus Ağ Tanılama Aracı
 
-Pardus için Bash ile yazılmış bir ağ tanılama aracı. Makinenin ağ bilgilerini gösterir, bir sunucu
+Pardus için Bash ile yazılmış bir ağ tanılama aracı. "İnternet çalışmıyor" sorununu adım adım
+daraltıp nedenini söyleyen bir sihirbazı vardır. Bunun yanında makinenin ağ bilgilerini gösterir, bir sunucu
 listesinin erişilebilirliğini (ping), isim çözümlemesini (DNS) ve portlarını kontrol eder, makinede
 dinlenen portları ve bunları kullanan programları listeler, sonuçları tarihli rapor dosyalarına yazar
 ve rapor üretimini cron ile zamanlar.
@@ -29,6 +30,10 @@ Araç üç kipte çalışır: **grafik arayüz** (Zenity), **terminal arayüzü*
 
 ## Özellikler
 
+- **İnternet sorunu tanılama sihirbazı:** bağlantıyı en alttan başlayarak 7 adımda kontrol eder
+  (arayüz ve IP → ağ geçidi → ağ geçidine erişim → dış ağ → DNS tanımı → isim çözümleme → HTTPS).
+  İlk başarısız adımda durur ve soruna göre öneri verir. Ping'i engelleyen modem ve ağlar
+  arıza sayılmaz: ping yanıtı yoksa dış ağ TCP 443 ile denenir.
 - **Ağ bilgileri:** arayüzler ve IPv4 adresleri, varsayılan ağ geçidi, DNS sunucuları
   (systemd-resolved kullanılıyorsa gerçek sunucular `resolvectl`'den okunur).
 - **Sunucu kontrolü:** listedeki her sunucu için isim çözümleme (`host`), ping ile ortalama gecikme ve
@@ -98,6 +103,7 @@ Komut satırı işlemleri:
   --bilgi               IP adresi, ağ geçidi ve DNS bilgilerini gösterir
   --kontrol [dosya]     Sunucu listesini kontrol eder (ping, DNS, port)
   --portlar             Dinlenen portları ve programları listeler
+  --sihirbaz            İnternet sorununu adım adım tanılar (IP, ağ geçidi, dış ağ, DNS, web)
   --rapor [dosya]       Kontrol sonuçlarını rapor dosyasına yazar
   --cron-ekle <dakika>  Rapor üretimini belirtilen aralıkla cron'a ekler
   --cron-kaldir         Rapor görevini cron'dan kaldırır
@@ -114,10 +120,36 @@ Diğer:
 ```bash
 ./agtani.sh --gui                       # grafik arayüz
 ./agtani.sh --tui                       # terminal arayüzü
+./agtani.sh --sihirbaz                  # internet neden çalışmıyor?
 ./agtani.sh --kontrol                   # sunucular.txt'yi kontrol et
 ./agtani.sh --kontrol ~/sunucularim.txt # başka bir liste
 sudo ./agtani.sh --portlar              # bütün programların adlarıyla
 ./agtani.sh --cron-ekle 15              # her 15 dakikada bir rapor
+```
+
+`--sihirbaz` çıktısı (bağlantı çalışırken):
+
+```
+[ OK ]  1. Arayüz ve IP adresi: enp0s3 10.0.2.15/24
+[ OK ]  2. Varsayılan ağ geçidi: 10.0.2.2 (enp0s3)
+[ OK ]  3. Ağ geçidine erişim: 10.0.2.2 yanıt veriyor, ortalama 0.509 ms
+[ OK ]  4. Dış ağa (internete) erişim: 1.1.1.1 yanıt veriyor, ortalama 19.715 ms
+[ OK ]  5. DNS sunucusu tanımı: 8.8.8.8, 1.1.1.1
+[ OK ]  6. İsim çözümleme (DNS): pardus.org.tr → 193.140.63.90
+[ OK ]  7. Web bağlantısı (HTTPS): pardus.org.tr:443 bağlantısı kuruldu
+
+Sonuç: İnternet bağlantısı çalışıyor.
+```
+
+DNS sunucuları yanıt vermediğinde:
+
+```
+[ OK ]  5. DNS sunucusu tanımı: 192.168.1.1
+[HATA]  6. İsim çözümleme (DNS): pardus.org.tr çözülemedi
+[ -- ]  7. Web bağlantısı (HTTPS): önceki adım başarısız
+
+Teşhis: İnternete çıkılabiliyor ama DNS sunucuları yanıt vermiyor. Ağ ayarlarında başka bir DNS
+sunucusu deneyin (ör. 1.1.1.1 ya da 8.8.8.8).
 ```
 
 `--kontrol` çıktısı (kısaltılmış):
@@ -228,7 +260,7 @@ Eklenen satır kullanıcının crontab'ına yazılır ve sondaki `# agtani-rapor
 | Kod | Anlamı |
 | --- | --- |
 | 0 | başarılı |
-| 1 | en az bir sunucu kontrolü başarısız (cron ve betikler bunu kullanabilir) |
+| 1 | en az bir sunucu kontrolü başarısız ya da sihirbaz sorun buldu (cron ve betikler bunu kullanabilir) |
 | 2 | hatalı girdi (bilinmeyen parametre, geçersiz değer, olmayan dosya, terminal / masaüstü yok) |
 | 3 | eksik bağımlılık |
 | 4 | yetki sorunu (dosya okunamıyor / yazılamıyor) |
@@ -255,6 +287,7 @@ pardus-ag-tanilama/
 │  ├─ core.sh         # ağ işlevleri: doğrulama, ağ bilgileri, sunucu ve port kontrolleri
 │  ├─ rapor.sh        # tarihli rapor dosyası ve sunucu özeti
 │  ├─ cron.sh         # cron'a ekleme / kaldırma / durum
+│  ├─ sihirbaz.sh     # internet sorunu tanılama sihirbazı
 │  └─ arayuz.sh       # TUI ve GUI'nin ortak yardımcıları
 ├─ ui/
 │  ├─ tui.sh          # whiptail ekranları
@@ -274,16 +307,21 @@ Satır numaraları bu sürümdeki kodu gösterir; bağlantılar ilgili satırı 
 
 | No | Özellik | Dosya ve satır |
 | --- | --- | --- |
-| 1 | Üç çalışma kipi, parametreyle seçim | Kip seçimi `case`: [agtani.sh:98](agtani.sh#L98) (`--gui` [99](agtani.sh#L99), `--tui` [108](agtani.sh#L108), CLI [117](agtani.sh#L117)'den itibaren) · GUI: [ui/gui.sh:326](ui/gui.sh#L326) · TUI: [ui/tui.sh:264](ui/tui.sh#L264) |
+| 1 | Üç çalışma kipi, parametreyle seçim | Kip seçimi `case`: [agtani.sh:111](agtani.sh#L111) (`--gui` [112](agtani.sh#L112), `--tui` [121](agtani.sh#L121), CLI [130](agtani.sh#L130)'dan itibaren) · GUI: [ui/gui.sh:363](ui/gui.sh#L363) · TUI: [ui/tui.sh:272](ui/tui.sh#L272) |
 | 2 | Cron ile zamanlama | Ekle: [lib/cron.sh:36](lib/cron.sh#L36) (cron satırı [46](lib/cron.sh#L46)) · Kaldır: [lib/cron.sh:59](lib/cron.sh#L59) · Durum: [lib/cron.sh:77](lib/cron.sh#L77) |
 | 3 | Tarihli log (`>>`, `2>>`) | `log_yaz`: [lib/common.sh:30](lib/common.sh#L30), `>>` [40](lib/common.sh#L40) · `2>>` örnekleri: [lib/core.sh:56](lib/core.sh#L56), [lib/core.sh:295](lib/core.sh#L295), [lib/cron.sh:30](lib/cron.sh#L30) |
-| 4 | En az 3 fonksiyon | 92 fonksiyon; örn. `ip_gecerli_mi` [lib/core.sh:11](lib/core.sh#L11), `sunucu_kontrol` [lib/core.sh:165](lib/core.sh#L165), `rapor_olustur` [lib/rapor.sh:32](lib/rapor.sh#L32) |
-| 5 | `if`, `case`, döngü | `if`/`elif`: [lib/common.sh:109](lib/common.sh#L109)-[119](lib/common.sh#L119) · `case`: [agtani.sh:98](agtani.sh#L98), [lib/core.sh:272](lib/core.sh#L272) · `while read`: [lib/core.sh:229](lib/core.sh#L229) · `for`: [lib/core.sh:196](lib/core.sh#L196) |
-| 6 | Bash dizisi | [lib/common.sh:24](lib/common.sh#L24) (`AYAR_ANAHTARLARI`), ilişkisel dizi [lib/common.sh:143](lib/common.sh#L143) (`PAKET_ADI`), diziye ekleme [lib/common.sh:166](lib/common.sh#L166), satırdan dizi [lib/core.sh:245](lib/core.sh#L245) |
+| 4 | En az 3 fonksiyon | 104 fonksiyon; örn. `ip_gecerli_mi` [lib/core.sh:11](lib/core.sh#L11), `sunucu_kontrol` [lib/core.sh:165](lib/core.sh#L165), `rapor_olustur` [lib/rapor.sh:32](lib/rapor.sh#L32) |
+| 5 | `if`, `case`, döngü | `if`/`elif`: [lib/common.sh:109](lib/common.sh#L109)-[119](lib/common.sh#L119) · `case`: [agtani.sh:111](agtani.sh#L111), [lib/core.sh:272](lib/core.sh#L272) · `while read`: [lib/core.sh:229](lib/core.sh#L229) · `for`: [lib/core.sh:196](lib/core.sh#L196), sihirbaz adımları [lib/sihirbaz.sh:134](lib/sihirbaz.sh#L134) |
+| 6 | Bash dizisi | [lib/common.sh:24](lib/common.sh#L24) (`AYAR_ANAHTARLARI`), ilişkisel dizi [lib/common.sh:143](lib/common.sh#L143) (`PAKET_ADI`), diziye ekleme [lib/common.sh:166](lib/common.sh#L166), satırdan dizi [lib/core.sh:245](lib/core.sh#L245), sihirbaz adım dizisi [lib/sihirbaz.sh:10](lib/sihirbaz.sh#L10) ve ilişkisel diziler [lib/sihirbaz.sh:12](lib/sihirbaz.sh#L12), [23](lib/sihirbaz.sh#L23) |
 | 7 | En az 3 komutluk pipe zinciri | `ss \| awk \| sed \| sort`: [lib/core.sh:295](lib/core.sh#L295)-[303](lib/core.sh#L303) · `resolvectl \| grep \| sort`: [lib/core.sh:74](lib/core.sh#L74)-[76](lib/core.sh#L76) |
 | 8 | Düzenli ifade (grep / sed / awk) | IPv4 `=~`: [lib/core.sh:13](lib/core.sh#L13) · alan adı: [lib/core.sh:42](lib/core.sh#L42) · `grep -oE`: [lib/core.sh:75](lib/core.sh#L75) · `grep -E` + `sed -E` ayar satırları: [lib/common.sh:117](lib/common.sh#L117)-[118](lib/common.sh#L118) · `awk` desen: [lib/core.sh:155](lib/core.sh#L155) |
 | 9 | Ayar dosyası / ortam değişkeni | `ayarlari_yukle`: [lib/common.sh:105](lib/common.sh#L105) (`AGTANI_AYAR` [106](lib/common.sh#L106), `AGTANI_<AYAR>` [127](lib/common.sh#L127)) · doğrulama `ayar_ata`: [lib/common.sh:78](lib/common.sh#L78) · [agtani.conf](agtani.conf) |
 | 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | Çıkış kodları: [lib/common.sh:12](lib/common.sh#L12)-[14](lib/common.sh#L14) · `hata_ver`: [lib/common.sh:45](lib/common.sh#L45) · bağımlılık: [lib/common.sh:161](lib/common.sh#L161) · yetki: [lib/common.sh:179](lib/common.sh#L179), [lib/core.sh:223](lib/core.sh#L223) · girdi doğrulama: [lib/core.sh:239](lib/core.sh#L239), [lib/core.sh:247](lib/core.sh#L247) · `pipefail`: [agtani.sh:8](agtani.sh#L8) |
+
+**Ek özellik:** İnternet sorunu tanılama sihirbazı. `--sihirbaz` [agtani.sh:142](agtani.sh#L142) ·
+adımları çalıştıran döngü [lib/sihirbaz.sh:131](lib/sihirbaz.sh#L131) · ping'i engelleyen ağlar için
+TCP 443 denemesi [lib/sihirbaz.sh:78](lib/sihirbaz.sh#L78) · adım fonksiyonu adı değişkenden çağrılır
+[lib/sihirbaz.sh:141](lib/sihirbaz.sh#L141).
 
 ## Test
 
@@ -292,3 +330,6 @@ Satır numaraları bu sürümdeki kodu gösterir; bağlantılar ilgili satırı 
 - **Uçtan uca:** bütün CLI parametreleri beklenen çıkış koduyla; cron ekle / durum / kaldır;
   cron benzeri boş ortamda (`env -i`, başka dizinden) rapor üretimi; `tr_TR.UTF-8` ve `C` locale'de
   aynı sonuç; TUI ve GUI'nin bütün ekranları, hatalı girdiler ve İptal.
+- **Sihirbaz:** ağ fonksiyonları sahteleriyle değiştirilerek 9 senaryo denendi (IP yok, ağ geçidi yok,
+  modem kapalı, modem ping'i engelliyor, internet servis sağlayıcısı kopuk, dış ağda ping engelli,
+  DNS tanımsız, DNS yanıtsız, HTTPS engelli); her biri doğru adımda durup doğru öneriyi veriyor.

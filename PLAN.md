@@ -24,7 +24,8 @@ pardus-ag-tanilama/
 │  ├─ core.sh         # ağ işlevleri (Faz 2)
 │  ├─ rapor.sh        # tarihli rapor dosyası ve sunucu özeti (Faz 3)
 │  ├─ arayuz.sh       # TUI ve GUI'nin ortak yardımcıları (Faz 5)
-│  └─ cron.sh         # cron'a ekleme / kaldırma / durum (Faz 3)
+│  ├─ cron.sh         # cron'a ekleme / kaldırma / durum (Faz 3)
+│  └─ sihirbaz.sh     # internet sorunu tanılama sihirbazı (ek özellik)
 ├─ ui/
 │  ├─ tui.sh          # whiptail ekranları (Faz 4)
 │  └─ gui.sh          # Zenity ekranları (Faz 5)
@@ -111,8 +112,8 @@ o tablo en son (Faz 6) doldurulur. Kod değişirse README'deki satır numaralar�
 
 Zorunlu maddeler bittikten sonra değerlendirilecek fikirler:
 
-- İnternet sorunu tanılama sihirbazı (arayüz → ağ geçidi → dış IP → DNS adım adım)
-- Son raporu bir öncekiyle karşılaştırıp değişen sunucuları bildirme
-- Ping gecikmesi istatistikleri (ortalama / en düşük / en yüksek), eşik aşılınca "yavaş"
-- İzin verilen port listesi dışında dinlenen port için uyarı
-- Cron'da sunucu düşerse `notify-send` ile bildirim
+- [x] İnternet sorunu tanılama sihirbazı (arayüz → ağ geçidi → dış IP → DNS adım adım): `--sihirbaz`, `lib/sihirbaz.sh`, TUI ve GUI menüsünde
+- [ ] Son raporu bir öncekiyle karşılaştırıp değişen sunucuları bildirme
+- [ ] Ping gecikmesi istatistikleri (ortalama / en düşük / en yüksek), eşik aşılınca "yavaş"
+- [ ] İzin verilen port listesi dışında dinlenen port için uyarı
+- [ ] Cron'da sunucu düşerse `notify-send` ile bildirim
