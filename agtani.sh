@@ -74,7 +74,8 @@ kontrol_calistir() {
     return "$kod"
 }
 
-# Rapor dosyasını oluşturup yolunu ve özet satırını ekrana yazar.
+# Rapor dosyasını oluşturup yolunu, özet satırını ve önceki rapora göre değişiklikleri
+# ekrana yazar; değişiklik varsa masaüstü bildirimi gönderir (cron'da da çalışır).
 rapor_calistir() {
     local rapor_dosyasi kod
     rapor_dosyasi="$(rapor_olustur "$1")"
@@ -84,6 +85,8 @@ rapor_calistir() {
     fi
     echo "Rapor oluşturuldu: $rapor_dosyasi"
     grep -E '^Özet:' "$rapor_dosyasi"
+    sed -n '/^== Önceki Rapora Göre Değişiklikler ==/,/^$/p' "$rapor_dosyasi" | sed '/^$/d'
+    degisiklik_bildirimi "$rapor_dosyasi"
     return "$kod"
 }
 

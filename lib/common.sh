@@ -19,9 +19,10 @@ RAPOR_DIZINI="$PROJE_DIZINI/raporlar"
 SUNUCU_LISTESI="$PROJE_DIZINI/sunucular.txt"
 ZAMAN_ASIMI=3
 PING_SAYISI=3
+BILDIRIM="evet"
 
 # Ayar dosyasında ve ortam değişkenlerinde kabul edilen anahtarlar
-AYAR_ANAHTARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI ZAMAN_ASIMI PING_SAYISI)
+AYAR_ANAHTARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI ZAMAN_ASIMI PING_SAYISI BILDIRIM)
 # Bu anahtarlar dosya yoludur; göreli yazılırsa proje dizinine göre çözülür
 YOL_AYARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI)
 
@@ -87,6 +88,12 @@ ayar_ata() {
         ZAMAN_ASIMI|PING_SAYISI)
             if ! sayi_mi "$deger"; then
                 uyari_ver "$anahtar pozitif bir tam sayı olmalı ($kaynak): '$deger'. Varsayılan kullanılıyor: ${!anahtar}"
+                return 1
+            fi
+            ;;
+        BILDIRIM)
+            if [[ ! "$deger" =~ ^(evet|hayir|hayır)$ ]]; then
+                uyari_ver "BILDIRIM 'evet' ya da 'hayır' olmalı ($kaynak): '$deger'. Varsayılan kullanılıyor: ${!anahtar}"
                 return 1
             fi
             ;;
@@ -186,5 +193,34 @@ root_gerekli() {
     if ! root_mu; then
         hata_ver "'$1' işlemi için root yetkisi gerekiyor. Şöyle çalıştırın: sudo $(basename "$0") ..." \
             "$KOD_YETKI_YOK"
+    fi
+}
+
+# Masaüstüne bildirim gönderir. notify-send (libnotify-bin) varsa onu, yoksa masaüstü
+# bildirim servisine doğrudan bağlanan gdbus'ı kullanır; ikisi de yoksa yalnızca loga yazar.
+# Cron'da oturum veri yolunun (D-Bus) adresi tanımlı değildir; kullanıcının oturum veri yolu
+# /run/user/<kullanıcı no>/bus konumundan bulunur.
+# Kullanım: masaustu_bildirimi <başlık> <metin> [simge]
+masaustu_bildirimi() {
+    local baslik="$1" metin="$2" simge="${3:-network-idle}"
+    local veri_yolu
+    veri_yolu="/run/user/$(id -u)/bus"
+
+    if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" && -S "$veri_yolu" ]]; then
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=$veri_yolu"
+    fi
+
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send --app-name="Pardus Ağ Tanılama" --icon="$simge" "$baslik" "$metin" 2>> "$LOG_DOSYASI"
+    elif command -v gdbus >/dev/null 2>&1; then
+        # Notify(uygulama, değiştirilecek no, simge, başlık, metin, eylemler, ipuçları, süre ms)
+        gdbus call --session --dest org.freedesktop.Notifications \
+            --object-path /org/freedesktop/Notifications \
+            --method org.freedesktop.Notifications.Notify \
+            "Pardus Ağ Tanılama" 0 "$simge" "$baslik" "$metin" "[]" "{}" 10000 \
+            > /dev/null 2>> "$LOG_DOSYASI"
+    else
+        log_yaz "UYARI" "Bildirim gönderilemedi: notify-send ya da gdbus yok (sudo apt install libnotify-bin)"
+        return 1
     fi
 }
