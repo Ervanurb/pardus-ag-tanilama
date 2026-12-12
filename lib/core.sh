@@ -336,9 +336,23 @@ dinlenen_portlar() {
         | sort -k2,2n -k1,1 -u
 }
 
+# Adres yalnızca bu makineden mi erişilebilir? (127.0.0.0/8, ::1)
+yerel_adres_mi() {
+    [[ "$1" =~ ^127\. || "$1" == "[::1]" || "$1" == "::1" ]]
+}
+
 # Dinlenen portları okunabilir bir tablo olarak yazar.
+# IZINLI_PORTLAR doluysa listede olmayan ve dışarıya açık portlar [ !! ] ile işaretlenir;
+# böyle bir port varsa 1 döner (betikler ve cron bunu kullanabilir).
 dinlenen_portlari_goster() {
-    local liste protokol port adres program
+    local liste protokol port adres program durum portlar gecici_alt gecici_ust
+    local -A izinli=()
+    local beklenmeyen=()
+
+    # Çekirdeğin geçici (ephemeral) port aralığı, ör. 32768-60999. Bu aralıktaki UDP soketleri
+    # genelde istemci programların açtığı ve her açılışta numarası değişen soketlerdir; uyarı vermez.
+    read -r gecici_alt gecici_ust < /proc/sys/net/ipv4/ip_local_port_range 2>/dev/null \
+        || { gecici_alt=32768; gecici_ust=60999; }
 
     if ! root_mu; then
         uyari_ver "Root olmadan başka kullanıcılara ait programların adları görünmez. Tam liste için: sudo $(basename "$0") --portlar"
@@ -353,10 +367,50 @@ dinlenen_portlari_goster() {
         return 0
     fi
 
-    printf '%-6s %-7s %-26s %s\n' "PROTO" "PORT" "ADRES" "PROGRAM"
+    # İzinli portları ilişkisel diziye koy: izinli[22]=1 (aramak için tek adım)
+    if [[ -n "$IZINLI_PORTLAR" ]]; then
+        IFS=',' read -r -a portlar <<< "$IZINLI_PORTLAR"
+        for port in "${portlar[@]}"; do
+            izinli[$((10#$port))]=1
+        done
+    fi
+
+    if [[ ${#izinli[@]} -gt 0 ]]; then
+        printf '%-8s %-6s %-7s %-26s %s\n' "DURUM" "PROTO" "PORT" "ADRES" "PROGRAM"
+    else
+        printf '%-6s %-7s %-26s %s\n' "PROTO" "PORT" "ADRES" "PROGRAM"
+    fi
     while read -r protokol port adres program; do
-        printf '%-6s %-7s %-26s %s\n' "$protokol" "$port" "$adres" "$program"
+        if [[ ${#izinli[@]} -eq 0 ]]; then
+            printf '%-6s %-7s %-26s %s\n' "$protokol" "$port" "$adres" "$program"
+            continue
+        fi
+        if [[ -n "${izinli[$port]:-}" ]]; then
+            durum="[ OK ]"
+        elif yerel_adres_mi "$adres"; then
+            durum="[yerel]"
+        elif [[ "$protokol" == "udp" && $port -ge $gecici_alt && $port -le $gecici_ust ]]; then
+            durum="[geçici]"
+        else
+            durum="[ !! ]"
+            beklenmeyen+=("$port/$protokol")
+        fi
+        printf '%-8s %-6s %-7s %-26s %s\n' "$durum" "$protokol" "$port" "$adres" "$program"
     done <<< "$liste"
 
     log_yaz "BILGI" "Dinlenen portlar listelendi ($(wc -l <<< "$liste") satır)"
+
+    if [[ ${#izinli[@]} -gt 0 ]]; then
+        echo
+        if [[ ${#beklenmeyen[@]} -eq 0 ]]; then
+            echo "Beklenmeyen port yok. İzinli portlar: $IZINLI_PORTLAR"
+            echo "[yerel]: yalnızca bu makineden erişilebilir · [geçici]: UDP geçici port aralığı ($gecici_alt-$gecici_ust)"
+        else
+            echo "UYARI: ${#beklenmeyen[@]} beklenmeyen port dışarıya açık: ${beklenmeyen[*]}"
+            echo "İzinli portlar: $IZINLI_PORTLAR (agtani.conf → IZINLI_PORTLAR)"
+            echo "[yerel]: yalnızca bu makineden erişilebilir · [geçici]: UDP geçici port aralığı ($gecici_alt-$gecici_ust)"
+            log_yaz "UYARI" "Beklenmeyen dinlenen port: ${beklenmeyen[*]}"
+            return 1
+        fi
+    fi
 }

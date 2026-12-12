@@ -21,9 +21,10 @@ ZAMAN_ASIMI=3
 PING_SAYISI=3
 YAVAS_ESIK=200
 BILDIRIM="evet"
+IZINLI_PORTLAR=""
 
 # Ayar dosyasında ve ortam değişkenlerinde kabul edilen anahtarlar
-AYAR_ANAHTARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI ZAMAN_ASIMI PING_SAYISI YAVAS_ESIK BILDIRIM)
+AYAR_ANAHTARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI ZAMAN_ASIMI PING_SAYISI YAVAS_ESIK BILDIRIM IZINLI_PORTLAR)
 # Bu anahtarlar dosya yoludur; göreli yazılırsa proje dizinine göre çözülür
 YOL_AYARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI)
 
@@ -64,6 +65,16 @@ sayi_mi() {
     [[ "$1" =~ ^[1-9][0-9]*$ ]]
 }
 
+# "22,53,631" biçimindeki port listesi geçerli mi? (her port 1-65535)
+port_listesi_gecerli_mi() {
+    local port portlar
+    [[ "$1" =~ ^[0-9]+(,[0-9]+)*$ ]] || return 1
+    IFS=',' read -r -a portlar <<< "$1"
+    for port in "${portlar[@]}"; do
+        [[ $((10#$port)) -ge 1 && $((10#$port)) -le 65535 ]] || return 1
+    done
+}
+
 # Değer dizide var mı? Kullanım: dizide_var_mi <değer> <dizi elemanları...>
 dizide_var_mi() {
     local aranan="$1"
@@ -95,6 +106,15 @@ ayar_ata() {
         BILDIRIM)
             if [[ ! "$deger" =~ ^(evet|hayir|hayır)$ ]]; then
                 uyari_ver "BILDIRIM 'evet' ya da 'hayır' olmalı ($kaynak): '$deger'. Varsayılan kullanılıyor: ${!anahtar}"
+                return 1
+            fi
+            ;;
+        IZINLI_PORTLAR)
+            # Boş bırakılabilir (kontrol kapalı); doluysa virgülle ayrılmış 1-65535 arası portlar
+            deger="${deger// /}"
+            if [[ -n "$deger" ]] && ! port_listesi_gecerli_mi "$deger"; then
+                uyari_ver "IZINLI_PORTLAR virgülle ayrılmış port numaraları olmalı, ör. 22,53,631 ($kaynak): '$deger'. Kontrol kapalı."
+                IZINLI_PORTLAR=""
                 return 1
             fi
             ;;
