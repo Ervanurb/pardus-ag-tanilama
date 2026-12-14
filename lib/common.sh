@@ -22,9 +22,11 @@ PING_SAYISI=3
 YAVAS_ESIK=200
 BILDIRIM="evet"
 IZINLI_PORTLAR=""
+HTTP_ESIK=2000
+SERTIFIKA_GUN=14
 
 # Ayar dosyasında ve ortam değişkenlerinde kabul edilen anahtarlar
-AYAR_ANAHTARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI ZAMAN_ASIMI PING_SAYISI YAVAS_ESIK BILDIRIM IZINLI_PORTLAR)
+AYAR_ANAHTARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI ZAMAN_ASIMI PING_SAYISI YAVAS_ESIK BILDIRIM IZINLI_PORTLAR HTTP_ESIK SERTIFIKA_GUN)
 # Bu anahtarlar dosya yoludur; göreli yazılırsa proje dizinine göre çözülür
 YOL_AYARLARI=(LOG_DOSYASI RAPOR_DIZINI SUNUCU_LISTESI)
 
@@ -97,7 +99,7 @@ ayar_ata() {
     fi
 
     case "$anahtar" in
-        ZAMAN_ASIMI|PING_SAYISI|YAVAS_ESIK)
+        ZAMAN_ASIMI|PING_SAYISI|YAVAS_ESIK|HTTP_ESIK|SERTIFIKA_GUN)
             if ! sayi_mi "$deger"; then
                 uyari_ver "$anahtar pozitif bir tam sayı olmalı ($kaynak): '$deger'. Varsayılan kullanılıyor: ${!anahtar}"
                 return 1
@@ -179,6 +181,8 @@ declare -A PAKET_ADI=(
     [zenity]=zenity
     [yad]=yad
     [crontab]=cron
+    [curl]=curl
+    [openssl]=openssl
 )
 
 # Her kipte gereken ağ komutları
