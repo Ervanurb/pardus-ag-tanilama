@@ -231,6 +231,18 @@ tui_cron_menusu() {
     done
 }
 
+# Erişim geçmişi: önce süre seçilir (1 / 7 / 30 gün), sonra özet tablosu gösterilir.
+tui_gecmis() {
+    local gun
+    gun="$(tui --title "Erişim Geçmişi" --cancel-button "Geri" --default-item "7" --menu \
+        "Hangi sürenin geçmişi gösterilsin?\nGeçmiş, her rapor üretildiğinde (cron ile otomatik) dolar." 13 64 3 \
+        "1" "Son 24 saat" \
+        "7" "Son 7 gün" \
+        "30" "Son 30 gün")" || return 0
+    arayuz_calistir gecmis_ozeti "$gun"
+    tui_sonuc_goster "Erişim Geçmişi: son $gun gün"
+}
+
 tui_ayarlar() {
     arayuz_calistir ayarlar_metni
     tui_sonuc_goster "Geçerli Ayarlar"
@@ -245,14 +257,15 @@ tui_ana_menu() {
         # İptal (Esc) ya da Çıkış seçilirse döngü biter.
         # --default-item: bir ekrandan dönünce imleç son seçilen maddede kalır.
         secim="$(tui --title "Ana Menü" --cancel-button "Çıkış" --default-item "$secim" --menu \
-            "Yapmak istediğiniz işlemi seçin:" 17 64 8 \
+            "Yapmak istediğiniz işlemi seçin:" 18 64 9 \
             "1" "Ağ bilgileri (IP, ağ geçidi, DNS)" \
             "2" "İnternet sorunu tanılama sihirbazı" \
             "3" "Sunucu kontrolü (ping, DNS, port)" \
             "4" "Dinlenen portlar ve programlar" \
             "5" "Rapor oluştur" \
-            "6" "Zamanlama (cron ile otomatik rapor)" \
-            "7" "Ayarları göster" \
+            "6" "Erişim geçmişi (erişilebilirlik, kesintiler)" \
+            "7" "Zamanlama (cron ile otomatik rapor)" \
+            "8" "Ayarları göster" \
             "0" "Çıkış")" || break
 
         case "$secim" in
@@ -261,8 +274,9 @@ tui_ana_menu() {
             3) tui_sunucu_menusu ;;
             4) tui_portlar ;;
             5) tui_rapor ;;
-            6) tui_cron_menusu ;;
-            7) tui_ayarlar ;;
+            6) tui_gecmis ;;
+            7) tui_cron_menusu ;;
+            8) tui_ayarlar ;;
             0) break ;;
         esac
     done

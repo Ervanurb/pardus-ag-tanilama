@@ -29,6 +29,8 @@ declare -A AYAR_ACIKLAMASI=(
     [IZINLI_PORTLAR]="Dinlenmesine izin verilen portlar (boşsa kontrol yapılmaz)"
     [HTTP_ESIK]="Web adreslerinde yanıtı bunu (ms) aşan istek uyarı verir"
     [SERTIFIKA_GUN]="SSL sertifikasının bitmesine bundan az gün kalınca uyarı verilir"
+    [GECMIS_DOSYASI]="Her raporun sonuçlarının eklendiği erişim geçmişi (CSV)"
+    [GECMIS_GUN]="Geçmişte bundan eski (gün) ölçümler silinir"
 )
 
 # --- Ortak pencere yardımcıları ----------------------------------------------
@@ -546,6 +548,59 @@ Her ayar AGTANI_&lt;AYAR&gt; ortam değişkeniyle ezilebilir.</small>" \
         --button="Kapat!window-close:1" > /dev/null
 }
 
+# --- Erişim geçmişi ------------------------------------------------------------------
+
+# gecmis_verisi çıktısını renkli tablo satırlarına çevirir: kesintisiz yeşil, geçmişte
+# kesinti olmuş turuncu, kesintisi hâlâ süren kırmızı. Erişilebilirlik çubukla gösterilir.
+yad_gecmis_satirlari() {
+    local ad adres yuzde olcum ort sayi bas bit sure renk
+    while IFS=$'\t' read -r ad adres yuzde olcum ort sayi bas bit sure; do
+        # Geçmiş boşken gelen tek boş satır tabloya eklenmesin
+        [[ -n "$ad" ]] || continue
+        if [[ "$bit" == "sürüyor" ]]; then renk="$RENK_KIRMIZI"
+        elif (( sayi > 0 )); then renk="$RENK_TURUNCU"
+        else renk="$RENK_YESIL"
+        fi
+        [[ "$ort" != "-" ]] && ort+=" ms"
+        # BAR sütunu tam sayı ister: 97.9 -> 97
+        printf '%s\n' "$renk" "$ad" "$adres" "${yuzde%.*}" "%$yuzde" "$olcum" "$ort" "$sayi" \
+            "$(kesinti_metni "$bas" "$bit" "$sure")"
+    done
+}
+
+# Erişim geçmişi tablosu; düğmelerle süre değiştirilir (24 saat / 7 gün / 30 gün).
+yad_gecmis() {
+    local gun=7 veri kod metin
+
+    while true; do
+        veri="$(gecmis_verisi "$gun")"
+        if [[ -z "$veri" ]]; then
+            metin="<b>Son $gun günde kayıtlı ölçüm yok.</b>
+Geçmiş, her rapor üretildiğinde dolar. Zamanlama ekranından otomatik rapor ekleyebilirsiniz."
+        else
+            metin="<b>Erişim geçmişi: son $gun gün</b>
+<small>Erişim: sorunsuz ölçümlerin oranı · Kesinti: art arda başarısız ölçüm dizisi sayısı
+Dosya: $(yad_kacis <<< "$GECMIS_DOSYASI")</small>"
+        fi
+
+        yad_gecmis_satirlari <<< "$veri" \
+            | yad_pencere "Erişim Geçmişi" --list --image=x-office-spreadsheet --width=900 --height=420 \
+                --text="$metin" --no-click \
+                --column=@fore@ --column="Sunucu" --column="Adres" --column="Erişim:BAR" --column="Oran" \
+                --column="Ölçüm:NUM" --column="Ort. ping" --column="Kesinti:NUM" --column="Son kesinti" \
+                --button="24 saat:2" --button="7 gün:3" \
+                --button="30 gün:4" --button="Kapat!window-close:1" > /dev/null
+        kod=${PIPESTATUS[1]}
+        case "$kod" in
+            2) gun=1 ;;
+            3) gun=7 ;;
+            4) gun=30 ;;
+            *) break ;;
+        esac
+    done
+    log_yaz "BILGI" "GUI: erişim geçmişi görüntülendi"
+}
+
 # --- Ana panel -----------------------------------------------------------------------
 
 # Panelin üstündeki durum özeti: IP, ağ geçidi, internet bağlantısı ve otomatik rapor.
@@ -582,6 +637,7 @@ Ağ bilgileri|IP adresi, ağ geçidi ve DNS sunucuları|network-wired|ag
 Sunucu kontrolü|Ping, isim çözümleme ve port kontrolü|network-server|sunucu
 Dinlenen portlar|Açık portlar ve programlar, izin dışı port uyarısı|network-workgroup|portlar
 Rapor oluştur|Tarihli rapor; önceki raporla karşılaştırma|x-office-document|rapor
+Erişim geçmişi|Erişilebilirlik yüzdesi ve kesintiler|x-office-spreadsheet|gecmis
 Zamanlama|Cron ile otomatik rapor|alarm|zamanlama
 Ayarlar|Geçerli ayarlar ve ayar dosyası|preferences-system|ayarlar
 OGELER
@@ -633,10 +689,11 @@ yad_ekran_ac() {
         sunucu)    yad_sunucu_kontrolu ;;
         portlar)   yad_portlar ;;
         rapor)     yad_rapor ;;
+        gecmis)    yad_gecmis ;;
         zamanlama) yad_zamanlama ;;
         ayarlar)   yad_ayarlar ;;
         *)
-            hata_ver "Bilinmeyen ekran: '$1'. Geçerli ekranlar: ag, sihirbaz, sunucu, portlar, rapor, zamanlama, ayarlar" \
+            hata_ver "Bilinmeyen ekran: '$1'. Geçerli ekranlar: ag, sihirbaz, sunucu, portlar, rapor, gecmis, zamanlama, ayarlar" \
                 "$KOD_HATALI_GIRDI"
             ;;
     esac

@@ -304,6 +304,19 @@ gui_cron_menusu() {
     done
 }
 
+# Erişim geçmişi: önce süre seçilir, sonra özet tablosu gösterilir.
+gui_gecmis() {
+    local gun
+    gun="$(gui_menu "Erişim Geçmişi" "Hangi sürenin geçmişi gösterilsin?
+Geçmiş, her rapor üretildiğinde (cron ile otomatik) dolar." 260 "Geri" \
+        "1" "Son 24 saat" \
+        "7" "Son 7 gün" \
+        "30" "Son 30 gün")" || return 0
+    [[ -n "$gun" ]] || return 0
+    arayuz_calistir gecmis_ozeti "$gun"
+    gui_sonuc_goster "Erişim Geçmişi: son $gun gün"
+}
+
 gui_ayarlar() {
     arayuz_calistir ayarlar_metni
     gui_sonuc_goster "Geçerli Ayarlar"
@@ -316,14 +329,15 @@ gui_ana_menu() {
 
     while true; do
         # Çıkış düğmesi ya da pencereyi kapatmak döngüyü bitirir
-        secim="$(gui_menu "Ana Menü" "Yapmak istediğiniz işlemi seçin:" 380 "Çıkış" \
+        secim="$(gui_menu "Ana Menü" "Yapmak istediğiniz işlemi seçin:" 410 "Çıkış" \
             "1" "Ağ bilgileri (IP, ağ geçidi, DNS)" \
             "2" "İnternet sorunu tanılama sihirbazı" \
             "3" "Sunucu kontrolü (ping, DNS, port)" \
             "4" "Dinlenen portlar ve programlar" \
             "5" "Rapor oluştur" \
-            "6" "Zamanlama (cron ile otomatik rapor)" \
-            "7" "Ayarları göster")" || break
+            "6" "Erişim geçmişi (erişilebilirlik, kesintiler)" \
+            "7" "Zamanlama (cron ile otomatik rapor)" \
+            "8" "Ayarları göster")" || break
 
         case "$secim" in
             1) gui_ag_bilgisi ;;
@@ -331,8 +345,9 @@ gui_ana_menu() {
             3) gui_sunucu_menusu ;;
             4) gui_portlar ;;
             5) gui_rapor ;;
-            6) gui_cron_menusu ;;
-            7) gui_ayarlar ;;
+            6) gui_gecmis ;;
+            7) gui_cron_menusu ;;
+            8) gui_ayarlar ;;
             # Seçim yapmadan "Seç"e basılırsa menü yeniden gösterilir
         esac
     done
