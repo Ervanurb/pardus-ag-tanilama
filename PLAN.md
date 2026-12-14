@@ -38,7 +38,7 @@ pardus-ag-tanilama/
 ## Asgari modül işlevleri (doküman 3.6)
 
 - [x] IP adresi, ağ geçidi ve DNS bilgilerini gösterme
-- [x] Sunucu listesi için erişilebilirlik (`ping`), isim çözümleme (`host`, `dig`) ve port (`nc`) kontrolü
+- [x] Sunucu listesi için erişilebilirlik (`ping`), isim çözümleme (`host`, `dig`) ve port (`nc`) kontrolü: `host`, çözemezse `dig`; `dig` ile DNS sunucusu ve sorgu süresi
 - [x] Dinlenen portları ve bunları kullanan programları listeleme (`ss`)
 - [x] Rapor: kontrol sonuçlarının başarılı / başarısız olarak özetlenmesi
 
