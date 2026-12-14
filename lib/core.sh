@@ -341,31 +341,27 @@ yerel_adres_mi() {
     [[ "$1" =~ ^127\. || "$1" == "[::1]" || "$1" == "::1" ]]
 }
 
-# Dinlenen portları okunabilir bir tablo olarak yazar.
-# IZINLI_PORTLAR doluysa listede olmayan ve dışarıya açık portlar [ !! ] ile işaretlenir;
-# böyle bir port varsa 1 döner (betikler ve cron bunu kullanabilir).
-dinlenen_portlari_goster() {
+# Çekirdeğin geçici (ephemeral) port aralığını "alt üst" olarak yazar, ör. "32768 60999".
+# Bu aralıktaki UDP soketleri genelde istemci programların açtığı ve her açılışta numarası
+# değişen soketlerdir; izin dışı port uyarısı vermez.
+gecici_port_araligi() {
+    local alt ust
+    read -r alt ust < /proc/sys/net/ipv4/ip_local_port_range 2>/dev/null || { alt=32768; ust=60999; }
+    echo "$alt $ust"
+}
+
+# Dinlenen portları izin durumuyla birlikte yazar:
+#   "durum protokol port adres program"
+# durum: IZINLI, YEREL (yalnızca bu makineden erişilebilir), GECICI (geçici aralıkta UDP),
+# BEKLENMEYEN (izinli listede yok ve dışarıya açık) ya da IZINLI_PORTLAR boşsa "-".
+# CLI tablosu ve grafik arayüz bu satırları kendi biçiminde gösterir.
+dinlenen_portlar_durumlu() {
     local liste protokol port adres program durum portlar gecici_alt gecici_ust
     local -A izinli=()
-    local beklenmeyen=()
 
-    # Çekirdeğin geçici (ephemeral) port aralığı, ör. 32768-60999. Bu aralıktaki UDP soketleri
-    # genelde istemci programların açtığı ve her açılışta numarası değişen soketlerdir; uyarı vermez.
-    read -r gecici_alt gecici_ust < /proc/sys/net/ipv4/ip_local_port_range 2>/dev/null \
-        || { gecici_alt=32768; gecici_ust=60999; }
-
-    if ! root_mu; then
-        uyari_ver "Root olmadan başka kullanıcılara ait programların adları görünmez. Tam liste için: sudo $(basename "$0") --portlar"
-    fi
-
-    if ! liste="$(dinlenen_portlar)"; then
-        uyari_ver "Port listesi alınamadı, ayrıntı için: $LOG_DOSYASI"
-        return 1
-    fi
-    if [[ -z "$liste" ]]; then
-        echo "Dinlenen port yok."
-        return 0
-    fi
+    liste="$(dinlenen_portlar)" || return 1
+    [[ -n "$liste" ]] || return 0
+    read -r gecici_alt gecici_ust < <(gecici_port_araligi)
 
     # İzinli portları ilişkisel diziye koy: izinli[22]=1 (aramak için tek adım)
     if [[ -n "$IZINLI_PORTLAR" ]]; then
@@ -375,40 +371,71 @@ dinlenen_portlari_goster() {
         done
     fi
 
-    if [[ ${#izinli[@]} -gt 0 ]]; then
+    while read -r protokol port adres program; do
+        if [[ ${#izinli[@]} -eq 0 ]]; then
+            durum="-"
+        elif [[ -n "${izinli[$port]:-}" ]]; then
+            durum="IZINLI"
+        elif yerel_adres_mi "$adres"; then
+            durum="YEREL"
+        elif [[ "$protokol" == "udp" && $port -ge $gecici_alt && $port -le $gecici_ust ]]; then
+            durum="GECICI"
+        else
+            durum="BEKLENMEYEN"
+        fi
+        echo "$durum $protokol $port $adres $program"
+    done <<< "$liste"
+}
+
+# Dinlenen portları okunabilir bir tablo olarak yazar.
+# IZINLI_PORTLAR doluysa listede olmayan ve dışarıya açık portlar [ !! ] ile işaretlenir;
+# böyle bir port varsa 1 döner (betikler ve cron bunu kullanabilir).
+dinlenen_portlari_goster() {
+    local liste durum protokol port adres program etiket aralik
+    local beklenmeyen=()
+
+    if ! root_mu; then
+        uyari_ver "Root olmadan başka kullanıcılara ait programların adları görünmez. Tam liste için: sudo $(basename "$0") --portlar"
+    fi
+
+    if ! liste="$(dinlenen_portlar_durumlu)"; then
+        uyari_ver "Port listesi alınamadı, ayrıntı için: $LOG_DOSYASI"
+        return 1
+    fi
+    if [[ -z "$liste" ]]; then
+        echo "Dinlenen port yok."
+        return 0
+    fi
+
+    if [[ -n "$IZINLI_PORTLAR" ]]; then
         printf '%-8s %-6s %-7s %-26s %s\n' "DURUM" "PROTO" "PORT" "ADRES" "PROGRAM"
     else
         printf '%-6s %-7s %-26s %s\n' "PROTO" "PORT" "ADRES" "PROGRAM"
     fi
-    while read -r protokol port adres program; do
-        if [[ ${#izinli[@]} -eq 0 ]]; then
-            printf '%-6s %-7s %-26s %s\n' "$protokol" "$port" "$adres" "$program"
-            continue
-        fi
-        if [[ -n "${izinli[$port]:-}" ]]; then
-            durum="[ OK ]"
-        elif yerel_adres_mi "$adres"; then
-            durum="[yerel]"
-        elif [[ "$protokol" == "udp" && $port -ge $gecici_alt && $port -le $gecici_ust ]]; then
-            durum="[geçici]"
-        else
-            durum="[ !! ]"
-            beklenmeyen+=("$port/$protokol")
-        fi
-        printf '%-8s %-6s %-7s %-26s %s\n' "$durum" "$protokol" "$port" "$adres" "$program"
+    while read -r durum protokol port adres program; do
+        case "$durum" in
+            -)           printf '%-6s %-7s %-26s %s\n' "$protokol" "$port" "$adres" "$program"; continue ;;
+            IZINLI)      etiket="[ OK ]" ;;
+            YEREL)       etiket="[yerel]" ;;
+            GECICI)      etiket="[geçici]" ;;
+            BEKLENMEYEN) etiket="[ !! ]"; beklenmeyen+=("$port/$protokol") ;;
+        esac
+        printf '%-8s %-6s %-7s %-26s %s\n' "$etiket" "$protokol" "$port" "$adres" "$program"
     done <<< "$liste"
 
     log_yaz "BILGI" "Dinlenen portlar listelendi ($(wc -l <<< "$liste") satır)"
 
-    if [[ ${#izinli[@]} -gt 0 ]]; then
+    if [[ -n "$IZINLI_PORTLAR" ]]; then
+        aralik="$(gecici_port_araligi)"
         echo
         if [[ ${#beklenmeyen[@]} -eq 0 ]]; then
             echo "Beklenmeyen port yok. İzinli portlar: $IZINLI_PORTLAR"
-            echo "[yerel]: yalnızca bu makineden erişilebilir · [geçici]: UDP geçici port aralığı ($gecici_alt-$gecici_ust)"
         else
             echo "UYARI: ${#beklenmeyen[@]} beklenmeyen port dışarıya açık: ${beklenmeyen[*]}"
             echo "İzinli portlar: $IZINLI_PORTLAR (agtani.conf → IZINLI_PORTLAR)"
-            echo "[yerel]: yalnızca bu makineden erişilebilir · [geçici]: UDP geçici port aralığı ($gecici_alt-$gecici_ust)"
+        fi
+        echo "[yerel]: yalnızca bu makineden erişilebilir · [geçici]: UDP geçici port aralığı (${aralik/ /-})"
+        if [[ ${#beklenmeyen[@]} -gt 0 ]]; then
             log_yaz "UYARI" "Beklenmeyen dinlenen port: ${beklenmeyen[*]}"
             return 1
         fi
