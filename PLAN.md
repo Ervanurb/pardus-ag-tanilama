@@ -23,6 +23,7 @@ pardus-ag-tanilama/
 │  ├─ common.sh       # log, hata, ayar okuma, bağımlılık ve yetki kontrolü
 │  ├─ core.sh         # ağ işlevleri (Faz 2)
 │  ├─ rapor.sh        # tarihli rapor, sunucu özeti, önceki raporla karşılaştırma (Faz 3)
+│  ├─ gecmis.sh       # erişim geçmişi: CSV'ye ekleme, erişilebilirlik ve kesinti hesabı
 │  ├─ arayuz.sh       # TUI ve GUI'nin ortak yardımcıları (Faz 5)
 │  ├─ cron.sh         # cron'a ekleme / kaldırma / durum (Faz 3)
 │  └─ sihirbaz.sh     # internet sorunu tanılama sihirbazı (ek özellik)
@@ -120,4 +121,4 @@ Zorunlu maddeler bittikten sonra değerlendirilecek fikirler:
 - [x] İzin verilen port listesi dışında dinlenen port için uyarı: `IZINLI_PORTLAR` ayarı, `[ !! ]` / `[yerel]` / `[geçici]` etiketleri
 - [x] Cron'da sunucu düşerse `notify-send` ile bildirim: `notify-send` yoksa `gdbus`; `BILDIRIM` ayarı
 - [x] Web ve SSL sertifikası kontrolü: listede `https://...` adresi; HTTP durum kodu ve yanıt süresi (`curl`), sertifikanın geçerliliği ve kalan gün (`openssl`); `HTTP_ESIK`, `SERTIFIKA_GUN` ayarları, UYARI durumu
-- [ ] Erişim geçmişi: her kontrolün sonucunu CSV'ye ekleme, `--gecmis` ile sunucu başına erişilebilirlik yüzdesi ve son kesinti
+- [x] Erişim geçmişi: her raporun sonucu `raporlar/gecmis.csv`'ye ekleniyor; `--gecmis [gün]` ile sunucu başına erişilebilirlik yüzdesi, kesinti sayısı ve son kesinti; `GECMIS_GUN` ile eski ölçümler siliniyor; üç arayüzde ekran
