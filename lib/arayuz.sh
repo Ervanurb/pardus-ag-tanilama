@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# TUI (whiptail) ve GUI (Zenity) kiplerinin ortak yardımcıları.
+# TUI (whiptail) ve GUI (yad ya da Zenity) kiplerinin ortak yardımcıları.
 # Arayüzler ağ işlerini kendileri yapmaz; lib/ fonksiyonlarını buradaki yardımcılarla
 # alt kabukta çalıştırır ve çıktıyı kendi pencerelerinde gösterir.
 # Bu dosya yalnızca --tui ve --gui kiplerinde source edilir.
 #
-# SC2034: ARAYUZ_* değişkenleri ui/tui.sh ve ui/gui.sh'de okunur. Dosya tek başına
+# SC2034: ARAYUZ_* değişkenleri ui/tui.sh, ui/gui.sh ve ui/yad.sh'de okunur. Dosya tek başına
 # kontrol edildiğinde ShellCheck bunu göremez.
 # shellcheck disable=SC2034
 
@@ -32,6 +32,27 @@ arayuz_hazirla() {
 # Kullanım: arayuz_calistir <fonksiyon> [argüman...]
 arayuz_calistir() {
     ( "$@" ) > "$ARAYUZ_CIKTI" 2> "$ARAYUZ_HATA"
+}
+
+# Bir sürecin bütün alt süreçlerini (ping, nc ve onları çalıştıran alt kabuklar) en
+# alttan başlayarak, sonra sürecin kendisini durdurur. Rapor gibi işlemlerde ping bir
+# alt kabuğun da altında çalıştığı için yalnızca doğrudan çocuklar yetmez.
+surec_agacini_durdur() {
+    local cocuk
+    for cocuk in $(pgrep -P "$1"); do
+        surec_agacini_durdur "$cocuk"
+    done
+    kill -TERM "$1" 2>/dev/null
+}
+
+# Arka planda çalışan işlemi durdurur ve bitmesini bekler.
+# Süslü parantezin 2>/dev/null'u, bash'in öldürülen iş için yazdığı "Sonlandırıldı"
+# satırının grafik arayüzü başlatan terminale düşmesini engeller.
+arayuz_islemi_durdur() {
+    {
+        surec_agacini_durdur "$1"
+        wait "$1"
+    } 2>/dev/null
 }
 
 # Son işlemde hata_ver çağrıldı mı? (stderr'de "HATA:" ile başlayan satır)

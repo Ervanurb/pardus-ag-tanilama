@@ -177,6 +177,7 @@ declare -A PAKET_ADI=(
     [nc]=netcat-openbsd
     [whiptail]=whiptail
     [zenity]=zenity
+    [yad]=yad
     [crontab]=cron
 )
 

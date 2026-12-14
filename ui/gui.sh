@@ -64,27 +64,6 @@ gui_menu() {
         --width=480 --height="$yukseklik" --ok-label="Seç" --cancel-label="$iptal" "$@"
 }
 
-# Bir sürecin bütün alt süreçlerini (ping, nc ve onları çalıştıran alt kabuklar) en
-# alttan başlayarak, sonra sürecin kendisini durdurur. Rapor gibi işlemlerde ping bir
-# alt kabuğun da altında çalıştığı için yalnızca doğrudan çocuklar yetmez.
-surec_agacini_durdur() {
-    local cocuk
-    for cocuk in $(pgrep -P "$1"); do
-        surec_agacini_durdur "$cocuk"
-    done
-    kill -TERM "$1" 2>/dev/null
-}
-
-# Arka planda çalışan işlemi durdurur ve bitmesini bekler.
-# Süslü parantezin 2>/dev/null'u, bash'in öldürülen iş için yazdığı "Sonlandırıldı"
-# satırının GUI'yi başlatan terminale düşmesini engeller.
-gui_islemi_durdur() {
-    {
-        surec_agacini_durdur "$1"
-        wait "$1"
-    } 2>/dev/null
-}
-
 # Bir işlemi arka planda çalıştırırken hareketli bir bekleme çubuğu gösterir.
 # Ne kadar süreceği bilinmeyen işlemler (tek sunucu, rapor) için kullanılır.
 # Yalnızca İptal edilirse 1 döner (işlem durdurulur). İşlemin kendi çıkış kodu
@@ -109,7 +88,7 @@ gui_bekleyerek_calistir() {
             --text="$mesaj" --width=420
 
     if (( PIPESTATUS[1] != 0 )); then
-        gui_islemi_durdur "$pid"
+        arayuz_islemi_durdur "$pid"
         log_yaz "BILGI" "GUI: işlem kullanıcı tarafından iptal edildi"
         return 1
     fi
@@ -153,7 +132,7 @@ gui_liste_kontrol() {
             --title="$GUI_BASLIK - Sunucu Kontrolü" --text="Sunucular kontrol ediliyor: $(basename "$dosya")"
 
     if (( PIPESTATUS[1] != 0 )); then
-        gui_islemi_durdur "$pid"
+        arayuz_islemi_durdur "$pid"
         log_yaz "BILGI" "GUI: sunucu kontrolü kullanıcı tarafından iptal edildi"
         gui_bilgi_goster "Sunucu Kontrolü" "Kontrol iptal edildi."
         return 1
@@ -247,7 +226,7 @@ gui_sihirbaz() {
             --title="$GUI_BASLIK - İnternet Sorunu Tanılama" --text="İnternet bağlantısı kontrol ediliyor..."
 
     if (( PIPESTATUS[1] != 0 )); then
-        gui_islemi_durdur "$pid"
+        arayuz_islemi_durdur "$pid"
         log_yaz "BILGI" "GUI: sihirbaz kullanıcı tarafından iptal edildi"
         return 1
     fi

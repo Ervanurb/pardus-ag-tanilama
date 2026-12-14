@@ -31,6 +31,21 @@ source "$PROJE_DIZINI/lib/cron.sh"
 # shellcheck source=lib/sihirbaz.sh
 source "$PROJE_DIZINI/lib/sihirbaz.sh"
 
+# Grafik arayüzün hangi araçla açılacağını yazar: "yad" ya da "zenity".
+# AGTANI_GUI=yad|zenity ile seçilebilir; boşsa yad kuruluysa yad, değilse Zenity kullanılır.
+grafik_arac_sec() {
+    case "${AGTANI_GUI:-}" in
+        yad|zenity) echo "$AGTANI_GUI" ;;
+        "")
+            if command -v yad >/dev/null 2>&1; then echo "yad"; else echo "zenity"; fi
+            ;;
+        *)
+            uyari_ver "AGTANI_GUI 'yad' ya da 'zenity' olmalı: '$AGTANI_GUI'. Otomatik seçiliyor."
+            if command -v yad >/dev/null 2>&1; then echo "yad"; else echo "zenity"; fi
+            ;;
+    esac
+}
+
 # Kullanım bilgisini ekrana yazar
 kullanim_goster() {
     cat <<EOF
@@ -39,7 +54,7 @@ Pardus Ağ Tanılama Aracı $SURUM
 Kullanım: $(basename "$0") <parametre>
 
 Kipler:
-  --gui                 Grafik arayüzü (Zenity) açar
+  --gui                 Grafik arayüzü açar (yad kuruluysa yad, değilse Zenity)
   --tui                 Terminal arayüzünü (whiptail) açar
 
 Komut satırı işlemleri:
@@ -113,13 +128,29 @@ main() {
     # arayüz kipleri ayrıca kendi araçlarını ister.
     case "$1" in
         --gui)
-            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" zenity crontab
             # Arayüz dosyaları yalnızca bu kipte yüklenir
             # shellcheck source=lib/arayuz.sh
             source "$PROJE_DIZINI/lib/arayuz.sh"
-            # shellcheck source=ui/gui.sh
-            source "$PROJE_DIZINI/ui/gui.sh"
-            gui_baslat
+            if [[ "$(grafik_arac_sec)" == "yad" ]]; then
+                bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" yad crontab
+                # shellcheck source=ui/yad.sh
+                source "$PROJE_DIZINI/ui/yad.sh"
+                yad_baslat
+            else
+                bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" zenity crontab
+                # shellcheck source=ui/gui.sh
+                source "$PROJE_DIZINI/ui/gui.sh"
+                gui_baslat
+            fi
+            ;;
+        --gui-ekran)
+            # yad panelindeki düğmelerin açtığı ekranlar (iç kullanım)
+            bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" yad crontab
+            # shellcheck source=lib/arayuz.sh
+            source "$PROJE_DIZINI/lib/arayuz.sh"
+            # shellcheck source=ui/yad.sh
+            source "$PROJE_DIZINI/ui/yad.sh"
+            yad_ekran_ac "${2:-}"
             ;;
         --tui)
             bagimlilik_kontrol "${TEMEL_KOMUTLAR[@]}" whiptail crontab
