@@ -119,9 +119,9 @@ tui_tek_sunucu() {
     local adres port_metni
 
     adres="$(tui --title "Tek Sunucu" --inputbox \
-        "Sunucu adresi (IPv4 ya da alan adı, ör. pardus.org.tr):" 9 70)" || return 0
-    if ! adres_gecerli_mi "$adres"; then
-        tui_hata_goster "Geçersiz adres: '$adres'\n\nIPv4 adresi (ör. 8.8.8.8) ya da alan adı (ör. pardus.org.tr) girin."
+        "Sunucu adresi (IPv4, alan adı ya da web adresi):\nör. pardus.org.tr ya da https://pardus.org.tr/" 10 70)" || return 0
+    if ! hedef_gecerli_mi "$adres"; then
+        tui_hata_goster "Geçersiz adres: '$adres'\n\nIPv4 adresi (ör. 8.8.8.8), alan adı (ör. pardus.org.tr) ya da web adresi (ör. https://pardus.org.tr/) girin."
         log_yaz "UYARI" "TUI: geçersiz adres girildi: '$adres'"
         return 1
     fi

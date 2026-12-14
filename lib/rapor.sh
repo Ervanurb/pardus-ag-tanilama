@@ -6,7 +6,8 @@
 # Sonuç satırlarından (stdin) sunucu başına tek satırlık özet çıkarır.
 # Bir sunucunun bir kontrolü bile başarısızsa sunucu BAŞARISIZ sayılır ve
 # başarısız kontroller parantez içinde listelenir. Başarısız kontrolü yoksa ama ping
-# yavaşsa YAVAŞ sayılır (erişilebilir, uyarı).
+# yavaşsa YAVAŞ, web kontrolünde uyarı varsa (yavaş yanıt, bitmek üzere olan sertifika)
+# UYARI sayılır. İkisi de erişilebilir sayılır.
 sunucu_ozeti() {
     awk -F'\t' '
         # Sunucuları listedeki sırayla tutmak için ilk görülme sırası
@@ -23,17 +24,25 @@ sunucu_ozeti() {
                 yavaslik[$1] = "PING ort. " g[2] " ms"
             }
         }
+        $4 == "UYARI" && durum[$1] == "BAŞARILI" {
+            durum[$1] = "UYARI"
+            # "SSL bitişine 9 gün" ya da "HTTPS yavaş yanıt"
+            if ($3 == "SSL" && match($5, /^-?[0-9]+ gün/)) neden[$1] = "SSL bitişine " substr($5, RSTART, RLENGTH)
+            else neden[$1] = $3 " yavaş yanıt"
+        }
         END {
             for (i = 1; i <= adet; i++) {
                 ad = sira[i]
                 if (durum[ad] == "BAŞARISIZ") { ek = " (" hatalar[ad] ")"; basarisiz++ }
                 else if (durum[ad] == "YAVAŞ") { ek = " (" yavaslik[ad] ")"; basarili++; yavas++ }
+                else if (durum[ad] == "UYARI") { ek = " (" neden[ad] ")"; basarili++; uyari++ }
                 else { ek = ""; basarili++ }
                 printf "  %-14s %-22s %s%s\n", ad, adres[ad], durum[ad], ek
             }
             printf "\n  %d sunucudan %d tanesi erişilebilir, %d tanesinde sorun var.\n",
                    adet, basarili, basarisiz
             if (yavas) printf "  Erişilebilenlerden %d tanesi yavaş (ortalama ping eşiği aşıyor).\n", yavas
+            if (uyari) printf "  Erişilebilenlerden %d tanesinde uyarı var (yavaş web yanıtı ya da bitmek üzere olan sertifika).\n", uyari
         }'
 }
 
@@ -41,10 +50,10 @@ sunucu_ozeti() {
 
 # Sunucu özeti satırlarından (stdin) "ad<TAB>durum" satırları çıkarır.
 # Özet satırı: "  pardus         pardus.org.tr          BAŞARISIZ (PING)"
-# Durum, ad ve adres alanları atıldıktan sonra kalan kısımdır. YAVAŞ sunucuların gecikmesi
-# her raporda biraz değiştiği için karşılaştırmada yalnızca "YAVAŞ" kullanılır.
+# Durum, ad ve adres alanları atıldıktan sonra kalan kısımdır. YAVAŞ sunucuların gecikmesi ve
+# UYARI'daki kalan gün her raporda değiştiği için karşılaştırmada yalnızca "YAVAŞ"/"UYARI" kullanılır.
 ozet_satirlari() {
-    awk '$3 ~ /^(BAŞARI|YAVAŞ)/ { ad = $1; $1 = ""; $2 = ""; sub(/^ +/, ""); sub(/^YAVAŞ .*/, "YAVAŞ"); print ad "\t" $0 }'
+    awk '$3 ~ /^(BAŞARI|YAVAŞ|UYARI)/ { ad = $1; $1 = ""; $2 = ""; sub(/^ +/, ""); sub(/^YAVAŞ .*/, "YAVAŞ"); sub(/^UYARI .*/, "UYARI"); print ad "\t" $0 }'
 }
 
 # Bir rapor dosyasının "Sunucu Özeti" bölümünü "ad<TAB>durum" satırları olarak yazar.

@@ -160,15 +160,15 @@ gui_tek_sunucu() {
 
     girdi="$(gui --forms --title="$GUI_BASLIK - Tek Sunucu" --width=440 \
         --text="Kontrol edilecek sunucu" --separator="|" \
-        --add-entry="Adres (IPv4 ya da alan adı)" \
+        --add-entry="Adres (IPv4, alan adı ya da https://... web adresi)" \
         --add-entry="TCP portları (virgülle, isteğe bağlı)")" || return 0
     IFS='|' read -r adres port_metni <<< "$girdi"
     adres="${adres// /}"
 
-    if ! adres_gecerli_mi "$adres"; then
+    if ! hedef_gecerli_mi "$adres"; then
         gui_hata_goster "Geçersiz adres: '$adres'
 
-IPv4 adresi (ör. 8.8.8.8) ya da alan adı (ör. pardus.org.tr) girin."
+IPv4 adresi (ör. 8.8.8.8), alan adı (ör. pardus.org.tr) ya da web adresi (ör. https://pardus.org.tr/) girin."
         log_yaz "UYARI" "GUI: geçersiz adres girildi: '$adres'"
         return 1
     fi

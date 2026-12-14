@@ -114,10 +114,10 @@ liste_kontrol_tablosu() {
     sunucu_listesi_kontrol "$1" | kontrol_sonuclarini_goster
 }
 
-# Tek bir sunucuyu kontrol edip tabloyu yazar.
-# Kullanım: tek_sunucu_tablosu <adres> [port...]
+# Tek bir sunucuyu (ya da web adresini) kontrol edip tabloyu yazar.
+# Kullanım: tek_sunucu_tablosu <adres ya da web adresi> [port...]
 tek_sunucu_tablosu() {
-    sunucu_kontrol "elle-girilen" "$@" | kontrol_sonuclarini_goster
+    hedef_kontrol "elle-girilen" "$@" | kontrol_sonuclarini_goster
 }
 
 # Ayarlar ekranının metni.

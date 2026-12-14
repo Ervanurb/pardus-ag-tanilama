@@ -27,6 +27,8 @@ declare -A AYAR_ACIKLAMASI=(
     [YAVAS_ESIK]="Ortalama gecikmesi bunu (ms) aşan sunucu yavaş sayılır"
     [BILDIRIM]="Rapor değişince masaüstü bildirimi (evet / hayır)"
     [IZINLI_PORTLAR]="Dinlenmesine izin verilen portlar (boşsa kontrol yapılmaz)"
+    [HTTP_ESIK]="Web adreslerinde yanıtı bunu (ms) aşan istek uyarı verir"
+    [SERTIFIKA_GUN]="SSL sertifikasının bitmesine bundan az gün kalınca uyarı verilir"
 )
 
 # --- Ortak pencere yardımcıları ----------------------------------------------
@@ -243,6 +245,11 @@ yad_sunucu_ozet_satirlari() {
             sorun[$1] = (sorun[$1] == "" ? $3 : sorun[$1] ", " $3)
         }
         $4 == "YAVAS" && durum[$1] != "BASARISIZ" { durum[$1] = "YAVAS" }
+        # Web kontrolü uyarısı (yavaş yanıt, bitmek üzere olan sertifika); kontrol adı sütunda görünür
+        $4 == "UYARI" {
+            if (durum[$1] == "BASARILI") durum[$1] = "UYARI"
+            sorun[$1] = (sorun[$1] == "" ? $3 : sorun[$1] ", " $3)
+        }
         # "min/ort/maks 21.9/24.7/28.3 ms" -> 2. sayı ortalama
         $3 == "PING" && match($5, /[0-9.]+\/[0-9.]+\/[0-9.]+/) {
             split(substr($5, RSTART, RLENGTH), g, "/")
@@ -253,6 +260,7 @@ yad_sunucu_ozet_satirlari() {
                 ad = sira[i]
                 if (durum[ad] == "BASARISIZ")  { renk = kirmizi; metin = "✘ Sorunlu" }
                 else if (durum[ad] == "YAVAS") { renk = turuncu; metin = "⚠ Yavaş" }
+                else if (durum[ad] == "UYARI") { renk = turuncu; metin = "⚠ Uyarı" }
                 else                           { renk = yesil;   metin = "✔ Erişilebilir" }
                 oran = (ort[ad] == "" ? 0 : int(ort[ad] * 100 / esik))
                 if (oran > 100) oran = 100
@@ -271,6 +279,7 @@ yad_sunucu_ayrinti_satirlari() {
         case "$sonuc" in
             BASARILI)  renk="$RENK_YESIL";   etiket="✔ Başarılı" ;;
             YAVAS)     renk="$RENK_TURUNCU"; etiket="⚠ Yavaş" ;;
+            UYARI)     renk="$RENK_TURUNCU"; etiket="⚠ Uyarı" ;;
             BASARISIZ) renk="$RENK_KIRMIZI"; etiket="✘ Başarısız" ;;
             *)         renk="$RENK_GRI";     etiket="– Atlandı" ;;
         esac
@@ -282,12 +291,13 @@ yad_sunucu_ayrinti_satirlari() {
 # her kontrolün ayrı satırda olduğu tabloyu açar.
 # Kullanım: yad_kontrol_sonucu_goster <ham sonuç dosyası> <başlık>
 yad_kontrol_sonucu_goster() {
-    local ham="$1" baslik="$2" sayilar ozet kod toplam sorunlu yavas
+    local ham="$1" baslik="$2" sayilar ozet kod toplam sorunlu yavas uyari
 
-    # Sunucu sayıları: toplam, sorunlu, yavaş
-    sayilar="$(yad_sunucu_ozet_satirlari < "$ham" | awk 'NR % 7 == 2 { t++; if ($0 ~ /Sorunlu/) s++; if ($0 ~ /Yavaş/) y++ }
-                                                         END { print t + 0, s + 0, y + 0 }')"
-    read -r toplam sorunlu yavas <<< "$sayilar"
+    # Sunucu sayıları: toplam, sorunlu, yavaş, uyarılı
+    sayilar="$(yad_sunucu_ozet_satirlari < "$ham" \
+               | awk 'NR % 7 == 2 { t++; if ($0 ~ /Sorunlu/) s++; if ($0 ~ /Yavaş/) y++; if ($0 ~ /Uyarı/) u++ }
+                      END { print t + 0, s + 0, y + 0, u + 0 }')"
+    read -r toplam sorunlu yavas uyari <<< "$sayilar"
     if (( sorunlu == 0 && toplam == 1 )); then
         ozet="<span foreground=\"$RENK_YESIL\"><big><b>✔ Sunucuya erişilebiliyor.</b></big></span>"
     elif (( sorunlu == 0 )); then
@@ -296,6 +306,7 @@ yad_kontrol_sonucu_goster() {
         ozet="<span foreground=\"$RENK_KIRMIZI\"><big><b>✘ $toplam sunucudan $sorunlu tanesinde sorun var.</b></big></span>"
     fi
     (( yavas > 0 )) && ozet+=$'\n'"<span foreground=\"$RENK_TURUNCU\">⚠ $yavas sunucu yavaş (ortalama gecikme $YAVAS_ESIK ms eşiğini aşıyor).</span>"
+    (( uyari > 0 )) && ozet+=$'\n'"<span foreground=\"$RENK_TURUNCU\">⚠ $uyari sunucuda web uyarısı var (yanıt $HTTP_ESIK ms'den yavaş ya da sertifikanın bitmesine $SERTIFIKA_GUN günden az kalmış).</span>"
     ozet+=$'\n'"<small>Gecikme çubuğu, ortalama gecikmenin yavaşlık eşiğine oranıdır.</small>$(yad_uyari_metni)"
 
     while true; do
@@ -303,7 +314,7 @@ yad_kontrol_sonucu_goster() {
             | yad_pencere "$baslik" --list --image=network-server --width=900 --height=420 \
                 --text="$ozet" --search-column=3 \
                 --column=@fore@ --column="Durum" --column="Sunucu" --column="Adres" \
-                --column="Ort. gecikme" --column="Eşiğe göre:BAR" --column="Sorunlu kontroller" \
+                --column="Ort. gecikme" --column="Eşiğe göre:BAR" --column="Sorun ve uyarılar" \
                 --button="Ayrıntılar!view-list-symbolic:3" --button="Kapat!window-close:1" > /dev/null
         kod=${PIPESTATUS[1]}
         [[ $kod -eq 3 ]] || return 0
@@ -359,10 +370,10 @@ yad_liste_kontrol() {
 yad_tek_sunucu() {
     local adres="${1// /}" port_metni="$2"
 
-    if ! adres_gecerli_mi "$adres"; then
+    if ! hedef_gecerli_mi "$adres"; then
         yad_hata_goster "Geçersiz adres: '$adres'
 
-IPv4 adresi (ör. 8.8.8.8) ya da alan adı (ör. pardus.org.tr) girin."
+IPv4 adresi (ör. 8.8.8.8), alan adı (ör. pardus.org.tr) ya da web adresi (ör. https://pardus.org.tr/) girin."
         log_yaz "UYARI" "GUI: geçersiz adres girildi: '$adres'"
         return 1
     fi
@@ -373,7 +384,7 @@ Port 1 ile 65535 arasında bir sayı olmalı."
         return 1
     fi
 
-    yad_bekleyerek_calistir "$adres kontrol ediliyor..." sunucu_kontrol "elle-girilen" "$adres" "${ARAYUZ_PORTLAR[@]}" \
+    yad_bekleyerek_calistir "$adres kontrol ediliyor..." hedef_kontrol "elle-girilen" "$adres" "${ARAYUZ_PORTLAR[@]}" \
         || return 0
     yad_hata_varsa_goster && return 1
     yad_kontrol_sonucu_goster "$ARAYUZ_CIKTI" "Sunucu Kontrolü: $adres"
@@ -384,12 +395,13 @@ yad_sunucu_kontrolu() {
     local girdi secim dosya adres port_metni
 
     girdi="$(yad_pencere "Sunucu Kontrolü" --form --image=network-server --width=560 \
-        --text="<b>Ping, isim çözümleme (DNS) ve port kontrolü</b>
-Bir liste dosyasını ya da tek bir sunucuyu kontrol edebilirsiniz." \
+        --text="<b>Ping, isim çözümleme (DNS), port ve web kontrolü</b>
+Bir liste dosyasını ya da tek bir sunucuyu kontrol edebilirsiniz.
+Web adresi yazılırsa (ör. https://pardus.org.tr/) HTTP yanıtı ve SSL sertifikası da denetlenir." \
         --separator="|" \
         --field="Kontrol edilecek:CB" "^Liste dosyasındaki sunucular!Tek sunucu" \
         --field="Liste dosyası:FL" "$SUNUCU_LISTESI" \
-        --field="Tek sunucu adresi" "" \
+        --field="Tek sunucu adresi ya da web adresi" "" \
         --field="Tek sunucu portları (virgülle, isteğe bağlı)" "" \
         --button="Vazgeç!gtk-cancel:1" --button="Kontrol et!system-search:0")" || return 0
 
