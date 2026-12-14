@@ -34,7 +34,7 @@ Araç üç kipte çalışır: **grafik arayüz** (yad; kurulu değilse Zenity), 
   (arayüz ve IP → ağ geçidi → ağ geçidine erişim → dış ağ → DNS tanımı → isim çözümleme → HTTPS).
   İlk başarısız adımda durur ve soruna göre öneri verir. Ping'i engelleyen modem ve ağlar
   arıza sayılmaz: ping yanıtı yoksa dış ağ TCP 443 ile denenir.
-- **Grafik arayüz (yad):** simgeli düğmelerden oluşan bir ana panel; panelin üstünde IP adresi, ağ
+- **Grafik arayüz (yad):** simgelerden oluşan, pencereyle birlikte büyüyen bir ana panel; panelin üstünde IP adresi, ağ
   geçidi, internet bağlantısı ve otomatik raporun anlık durumu. Sonuçlar renkli tablolarda gösterilir
   (erişilebilir yeşil, sorunlu kırmızı, yavaş turuncu); sunucuların ortalama gecikmesi yavaşlık
   eşiğine göre çubukla çizilir. yad kurulu değilse aynı işlemler Zenity pencereleriyle yapılır.
@@ -149,7 +149,7 @@ Grafik arayüz yad kuruluysa yad ile, değilse Zenity ile açılır. Hangisinin 
 AGTANI_GUI=zenity ./agtani.sh --gui     # yad kurulu olsa da Zenity arayüzü
 ```
 
-yad panelindeki her düğme kendi penceresini ayrı bir süreçte açar (`agtani.sh --gui-ekran <ekran>`);
+yad panelindeki her simge (tek tıklamayla) kendi penceresini ayrı bir süreçte açar (`agtani.sh --gui-ekran <ekran>`);
 panel açık kalır, "Durumu yenile" ile üstteki özet yeniden hesaplanır.
 
 `--sihirbaz` çıktısı (bağlantı çalışırken):
@@ -363,7 +363,7 @@ Satır numaraları bu sürümdeki kodu gösterir; bağlantılar ilgili satırı 
 
 | No | Özellik | Dosya ve satır |
 | --- | --- | --- |
-| 1 | Üç çalışma kipi, parametreyle seçim | Kip seçimi `case`: [agtani.sh:129](agtani.sh#L129) (`--gui` [130](agtani.sh#L130), `--tui` [155](agtani.sh#L155), CLI [164](agtani.sh#L164)'ten itibaren) · GUI: yad [ui/yad.sh:594](ui/yad.sh#L594) (seçim [agtani.sh:36](agtani.sh#L36)), Zenity [ui/gui.sh:342](ui/gui.sh#L342) · TUI: [ui/tui.sh:272](ui/tui.sh#L272) |
+| 1 | Üç çalışma kipi, parametreyle seçim | Kip seçimi `case`: [agtani.sh:129](agtani.sh#L129) (`--gui` [130](agtani.sh#L130), `--tui` [155](agtani.sh#L155), CLI [164](agtani.sh#L164)'ten itibaren) · GUI: yad [ui/yad.sh:605](ui/yad.sh#L605) (seçim [agtani.sh:36](agtani.sh#L36)), Zenity [ui/gui.sh:342](ui/gui.sh#L342) · TUI: [ui/tui.sh:272](ui/tui.sh#L272) |
 | 2 | Cron ile zamanlama | Ekle: [lib/cron.sh:36](lib/cron.sh#L36) (cron satırı [46](lib/cron.sh#L46)) · Kaldır: [lib/cron.sh:59](lib/cron.sh#L59) · Durum: [lib/cron.sh:77](lib/cron.sh#L77) |
 | 3 | Tarihli log (`>>`, `2>>`) | `log_yaz`: [lib/common.sh:33](lib/common.sh#L33), `>>` [43](lib/common.sh#L43) · `2>>` örnekleri: [lib/core.sh:56](lib/core.sh#L56), [lib/core.sh:328](lib/core.sh#L328), [lib/cron.sh:30](lib/cron.sh#L30) |
 | 4 | En az 3 fonksiyon | 147 fonksiyon; örn. `ip_gecerli_mi` [lib/core.sh:11](lib/core.sh#L11), `sunucu_kontrol` [lib/core.sh:185](lib/core.sh#L185), `rapor_olustur` [lib/rapor.sh:106](lib/rapor.sh#L106) |
@@ -389,9 +389,9 @@ bildirim kararı: [lib/rapor.sh:90](lib/rapor.sh#L90) · `notify-send` / `gdbus`
 karşılaştıramadığı için `awk`): [lib/core.sh:174](lib/core.sh#L174) · yavaş işaretleme:
 [lib/core.sh:213](lib/core.sh#L213) · özete yansıması: [lib/rapor.sh:18](lib/rapor.sh#L18).
 
-**Ek özellik:** yad ile grafik arayüz. Ana panel: [ui/yad.sh:561](ui/yad.sh#L561) · sunucu başına özet
+**Ek özellik:** yad ile grafik arayüz. Ana panel: [ui/yad.sh:578](ui/yad.sh#L578) · sunucu başına özet
 ve gecikme çubuğu (`awk`): [ui/yad.sh:237](ui/yad.sh#L237) · ekranların ayrı süreçte açılması:
-[ui/yad.sh:604](ui/yad.sh#L604), [agtani.sh:146](agtani.sh#L146).
+[ui/yad.sh:615](ui/yad.sh#L615), [agtani.sh:146](agtani.sh#L146).
 
 **Ek özellik:** İzin dışı port uyarısı. İzinli port listesinin doğrulanması:
 [lib/common.sh:69](lib/common.sh#L69) · izinli portların ilişkisel diziye konması:

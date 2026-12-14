@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Grafik arayüz (yad).
-# Ana pencere, simgeli düğmelerden oluşan bir kontrol panelidir; her düğme kendi ekranını
-# ayrı bir pencerede açar (agtani.sh --gui-ekran <ekran>), panel açık kalır.
+# Ana pencere, simgelerden oluşan bir kontrol panelidir; her simge kendi ekranını ayrı bir
+# pencerede açar (agtani.sh --gui-ekran <ekran>), panel açık kalır.
 # Ağ işlerini kendisi yapmaz: lib/ fonksiyonlarını lib/arayuz.sh yardımcılarıyla çağırır.
 # Sonuçlar renkli tablolarda gösterilir: başarılı yeşil, sorunlu kırmızı, yavaş turuncu.
 # Bu dosya agtani.sh --gui (yad kuruluysa) ve --gui-ekran tarafından source edilir.
@@ -558,23 +558,34 @@ yad_durum_metni() {
         "İnternet: $internet      Otomatik rapor: <b>${zamanlama:-kapalı}</b>"
 }
 
+# Panelin simgeleri: her öğe için ad, ipucu, simge ve ekran adı (yad --icons --listen biçimi).
+# Simge görünümü pencere büyüdükçe genişler ve simgeleri yeniden dizer.
+yad_panel_ogeleri() {
+    local komut="$1" ad ipucu simge ekran
+    while IFS='|' read -r ad ipucu simge ekran; do
+        printf '%s\n' "$ad" "$ipucu" "$simge" "$komut $ekran" "FALSE"
+    done <<'OGELER'
+Ağ bilgileri|IP adresi, ağ geçidi ve DNS sunucuları|network-wired|ag
+İnternet sihirbazı|İnternet neden çalışmıyor? Adım adım bulur|system-search|sihirbaz
+Sunucu kontrolü|Ping, isim çözümleme ve port kontrolü|network-server|sunucu
+Dinlenen portlar|Açık portlar ve programlar, izin dışı port uyarısı|network-workgroup|portlar
+Rapor oluştur|Tarihli rapor; önceki raporla karşılaştırma|x-office-document|rapor
+Zamanlama|Cron ile otomatik rapor|alarm|zamanlama
+Ayarlar|Geçerli ayarlar ve ayar dosyası|preferences-system|ayarlar
+OGELER
+}
+
 yad_ana_panel() {
     local komut kod
-    # Düğmeler ekranları ayrı süreçte açar; panel açık kalır
+    # Simgeler ekranları ayrı süreçte açar; panel açık kalır
     komut="$(printf '%q' "$PROJE_DIZINI/agtani.sh") --gui-ekran"
 
     while true; do
-        yad_pencere "Ana Panel" --form --columns=2 --width=640 --image="$YAD_SIMGE" \
-            --text="$(yad_durum_metni)" \
-            --field="Ağ bilgileri!network-wired!IP adresi, ağ geçidi ve DNS sunucuları:FBTN" "$komut ag" \
-            --field="İnternet sorunu sihirbazı!system-search!İnternet neden çalışmıyor? Adım adım bulur:FBTN" "$komut sihirbaz" \
-            --field="Sunucu kontrolü!network-server!Ping, isim çözümleme ve port kontrolü:FBTN" "$komut sunucu" \
-            --field="Dinlenen portlar!network-workgroup!Açık portlar ve programlar, izin dışı port uyarısı:FBTN" "$komut portlar" \
-            --field="Rapor oluştur!x-office-document!Tarihli rapor; önceki raporla karşılaştırma:FBTN" "$komut rapor" \
-            --field="Zamanlama!alarm!Cron ile otomatik rapor:FBTN" "$komut zamanlama" \
-            --field="Ayarlar!preferences-system!Geçerli ayarlar ve ayar dosyası:FBTN" "$komut ayarlar" \
-            --button="Durumu yenile!view-refresh:3" --button="Kapat!window-close:1" > /dev/null
-        kod=$?
+        yad_panel_ogeleri "$komut" \
+            | yad_pencere "Ana Panel" --icons --listen --single-click --item-width=130 \
+                --width=720 --height=460 --image="$YAD_SIMGE" --text="$(yad_durum_metni)" \
+                --button="Durumu yenile!view-refresh:3" --button="Kapat!window-close:1" > /dev/null
+        kod=${PIPESTATUS[1]}
         # Yenile: durum özeti yeniden hesaplanıp panel tekrar açılır
         [[ $kod -eq 3 ]] || break
     done
