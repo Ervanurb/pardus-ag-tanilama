@@ -141,12 +141,54 @@ sonuc_yaz() {
     printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5"
 }
 
-# Adresi DNS ile çözer, ilk IP adresini yazar. Çözülemezse hata döner.
+# Adresi DNS ile çözer, ilk IP adresini yazar (IPv4 yoksa IPv6). Çözülemezse hata döner.
+# Önce host denenir; çözemezse ve dig kuruluysa bir de dig ile denenir.
 isim_coz() {
-    host -W "$ZAMAN_ASIMI" "$1" 2>> "$LOG_DOSYASI" \
-        | awk '/has address/ { print $NF; bulundu = 1; exit }
-               /has IPv6 address/ && !v6 { v6 = $NF }
-               END { if (!bulundu && v6) print v6; exit !(bulundu || v6) }'
+    local ip
+    if ip="$(host -W "$ZAMAN_ASIMI" "$1" 2>> "$LOG_DOSYASI" \
+            | awk '/has address/ { print $NF; bulundu = 1; exit }
+                   /has IPv6 address/ && !v6 { v6 = $NF }
+                   END { if (!bulundu && v6) print v6; exit !(bulundu || v6) }')"; then
+        echo "$ip"
+        return 0
+    fi
+
+    command -v dig >/dev/null 2>&1 || return 1
+    # dig +short yanıttaki CNAME adlarını da yazar; yalnızca IP adresi biçimindeki ilk satır alınır
+    ip="$( { dig +short +time="$ZAMAN_ASIMI" +tries=1 "$1" A
+             dig +short +time="$ZAMAN_ASIMI" +tries=1 "$1" AAAA; } 2>> "$LOG_DOSYASI" \
+           | grep -m 1 -E '^[0123456789abcdefABCDEF:.]+$')"
+    [[ -n "$ip" ]] || return 1
+    log_yaz "UYARI" "$1: host çözemedi, dig ile çözüldü ($ip)"
+    echo "$ip"
+}
+
+# dig ile adresi sorgular; yanıtı veren DNS sunucusunu, sorgu süresini ve yanıt durumunu
+# yazar: "sunucu süre_ms durum", ör. "8.8.8.8 24 NOERROR" ya da "8.8.8.8 48 NXDOMAIN".
+# dig kurulu değilse ya da hiçbir DNS sunucusu yanıt vermezse hata döner.
+dns_sorgu_bilgisi() {
+    command -v dig >/dev/null 2>&1 || return 1
+    # ";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 995"
+    # ";; Query time: 24 msec"
+    # ";; SERVER: 8.8.8.8#53(8.8.8.8) (UDP)"
+    dig +time="$ZAMAN_ASIMI" +tries=1 "$1" A 2>> "$LOG_DOSYASI" \
+        | awk '/status:/          { if (match($0, /status: [A-Z]+/)) durum = substr($0, RSTART + 8, RLENGTH - 8) }
+               /^;; Query time:/  { sure = $4 }
+               /^;; SERVER:/      { sunucu = $3; sub(/#.*/, "", sunucu) }
+               END { if (sunucu == "") exit 1; print sunucu, sure, durum }'
+}
+
+# DNS kontrol satırına eklenecek dig bilgisi: " (DNS 8.8.8.8, 24 ms)" ya da hata
+# durumunda " (NXDOMAIN, DNS 8.8.8.8)". dig yoksa boş.
+dns_ek_bilgisi() {
+    local sunucu sure durum
+    read -r sunucu sure durum < <(dns_sorgu_bilgisi "$1") || return 0
+    [[ -n "$sunucu" ]] || return 0
+    if [[ "$2" == "basarili" ]]; then
+        echo " (DNS $sunucu, $sure ms)"
+    else
+        echo " (${durum:-yanıt yok}, DNS $sunucu)"
+    fi
 }
 
 # Adrese ping atar, başarılıysa gecikme istatistiklerini yazar:
@@ -192,10 +234,10 @@ sunucu_kontrol() {
     if ip_gecerli_mi "$adres"; then
         sonuc_yaz "$ad" "$adres" "DNS" "ATLANDI" "IP adresi verilmiş"
     elif cozulen="$(isim_coz "$adres")"; then
-        sonuc_yaz "$ad" "$adres" "DNS" "BASARILI" "$cozulen"
+        sonuc_yaz "$ad" "$adres" "DNS" "BASARILI" "$cozulen$(dns_ek_bilgisi "$adres" basarili)"
     else
         # İsim çözülemezse ping ve port denemenin anlamı yok
-        sonuc_yaz "$ad" "$adres" "DNS" "BASARISIZ" "isim çözülemedi"
+        sonuc_yaz "$ad" "$adres" "DNS" "BASARISIZ" "isim çözülemedi$(dns_ek_bilgisi "$adres" basarisiz)"
         sonuc_yaz "$ad" "$adres" "PING" "ATLANDI" "isim çözülemedi"
         for port in "$@"; do
             sonuc_yaz "$ad" "$adres" "PORT $port" "ATLANDI" "isim çözülemedi"
