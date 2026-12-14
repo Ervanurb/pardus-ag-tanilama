@@ -59,7 +59,7 @@ Kipler:
 
 Komut satırı işlemleri:
   --bilgi               IP adresi, ağ geçidi ve DNS bilgilerini gösterir
-  --kontrol [dosya]     Sunucu listesini kontrol eder (ping, DNS, port)
+  --kontrol [dosya]     Sunucu listesini kontrol eder (ping, DNS, port, web)
   --portlar             Dinlenen portları ve programları listeler
   --sihirbaz            İnternet sorununu adım adım tanılar (IP, ağ geçidi, dış ağ, DNS, web)
   --rapor [dosya]       Kontrol sonuçlarını rapor dosyasına yazar

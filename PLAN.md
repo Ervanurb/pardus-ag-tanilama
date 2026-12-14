@@ -119,3 +119,5 @@ Zorunlu maddeler bittikten sonra değerlendirilecek fikirler:
 - [x] yad ile grafik arayüz: simgeli ana panel, durum özeti, renkli tablolar, gecikme çubuğu; yad yoksa Zenity (`AGTANI_GUI`)
 - [x] İzin verilen port listesi dışında dinlenen port için uyarı: `IZINLI_PORTLAR` ayarı, `[ !! ]` / `[yerel]` / `[geçici]` etiketleri
 - [x] Cron'da sunucu düşerse `notify-send` ile bildirim: `notify-send` yoksa `gdbus`; `BILDIRIM` ayarı
+- [x] Web ve SSL sertifikası kontrolü: listede `https://...` adresi; HTTP durum kodu ve yanıt süresi (`curl`), sertifikanın geçerliliği ve kalan gün (`openssl`); `HTTP_ESIK`, `SERTIFIKA_GUN` ayarları, UYARI durumu
+- [ ] Erişim geçmişi: her kontrolün sonucunu CSV'ye ekleme, `--gecmis` ile sunucu başına erişilebilirlik yüzdesi ve son kesinti
