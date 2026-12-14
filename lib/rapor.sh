@@ -172,6 +172,8 @@ rapor_olustur() {
     fi
 
     log_yaz "BILGI" "Rapor oluşturuldu: $rapor_dosyasi"
+    # Erişim geçmişine ekle (yazılamazsa uyarı verilir, rapor yine geçerli)
+    gecmise_ekle <<< "$sonuclar"
     echo "$rapor_dosyasi"
     return "$kod"
 }

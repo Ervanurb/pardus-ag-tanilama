@@ -26,6 +26,8 @@ source "$PROJE_DIZINI/lib/common.sh"
 source "$PROJE_DIZINI/lib/core.sh"
 # shellcheck source=lib/rapor.sh
 source "$PROJE_DIZINI/lib/rapor.sh"
+# shellcheck source=lib/gecmis.sh
+source "$PROJE_DIZINI/lib/gecmis.sh"
 # shellcheck source=lib/cron.sh
 source "$PROJE_DIZINI/lib/cron.sh"
 # shellcheck source=lib/sihirbaz.sh
@@ -62,7 +64,8 @@ Komut satırı işlemleri:
   --kontrol [dosya]     Sunucu listesini kontrol eder (ping, DNS, port, web)
   --portlar             Dinlenen portları ve programları listeler
   --sihirbaz            İnternet sorununu adım adım tanılar (IP, ağ geçidi, dış ağ, DNS, web)
-  --rapor [dosya]       Kontrol sonuçlarını rapor dosyasına yazar
+  --rapor [dosya]       Kontrol sonuçlarını rapor dosyasına yazar (geçmişe de eklenir)
+  --gecmis [gün]        Son günlerin erişim geçmişi: erişilebilirlik yüzdesi, son kesinti (varsayılan 7)
   --cron-ekle <dakika>  Rapor üretimini belirtilen aralıkla cron'a ekler
   --cron-kaldir         Rapor görevini cron'dan kaldırır
   --cron-durum          Rapor görevinin cron'da tanımlı olup olmadığını gösterir
@@ -181,6 +184,7 @@ main() {
             bagimlilik_kontrol ip ping host nc
             rapor_calistir "${2:-}"
             ;;
+        --gecmis)       gecmis_ozeti "${2:-7}" ;;
         --cron-ekle)
             bagimlilik_kontrol crontab
             cron_ekle "${2:-}"
