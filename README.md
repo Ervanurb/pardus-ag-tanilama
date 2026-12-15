@@ -44,6 +44,8 @@ Araç üç kipte çalışır: **grafik arayüz** (yad; kurulu değilse Zenity), 
   istatistikleri (en düşük / ortalama / en yüksek, paket kaybı) ve TCP port kontrolü (`nc`). İsim
   çözülemezse ping ve port denenmez, "atlandı" olarak işaretlenir. Ortalama gecikmesi `YAVAS_ESIK`'i
   aşan sunucu `[ !! ]` ile "yavaş" olarak işaretlenir; erişilebilir sayılır, yalnızca uyarıdır.
+  Ping'e yanıt vermeyen ama portuna ya da web adresine bağlanılabilen sunucular (ör. `pardus.org.tr`)
+  çalışıyor sayılır: ping satırı başarısız değil "ping engelli olabilir" uyarısı olur.
   DNS satırında `dig` ile yanıtı veren DNS sunucusu ve sorgu süresi, çözülemeyen adlarda yanıt
   durumu (ör. `NXDOMAIN`: böyle bir ad yok) gösterilir. `localhost` gibi `/etc/hosts`'ta tanımlı adlar
   DNS'e sorulmadan oradan çözülür.
@@ -61,7 +63,7 @@ Araç üç kipte çalışır: **grafik arayüz** (yad; kurulu değilse Zenity), 
 - **Rapor:** ağ bilgileri, sunucu bazında başarılı / başarısız özeti ve ayrıntılı sonuçlar
   `raporlar/rapor-YYYYMMDD-HHMMSS.txt` dosyasına yazılır.
 - **Rapor karşılaştırma ve bildirim:** her rapor bir öncekiyle karşılaştırılır; durumu değişen
-  (ör. `pardus: BAŞARILI → BAŞARISIZ (PING)`), listeye eklenen ve listeden çıkarılan sunucular rapora
+  (ör. `cloudflare: BAŞARILI → BAŞARISIZ (PING)`), listeye eklenen ve listeden çıkarılan sunucular rapora
   yazılır. Değişiklik varsa masaüstü bildirimi gösterilir; cron ile üretilen raporlarda da çalışır.
 - **Erişim geçmişi:** her raporun sunucu sonuçları `raporlar/gecmis.csv` dosyasına eklenir. `--gecmis`
   son 24 saatin, 7 günün ya da 30 günün özetini çıkarır: sunucu başına erişilebilirlik yüzdesi, ortalama
@@ -223,14 +225,14 @@ DURUM   SUNUCU         ADRES                  KONTROL    AYRINTI
 [ -- ]  uzak-sunucu    203.0.113.10           DNS        IP adresi verilmiş
 [ !! ]  uzak-sunucu    203.0.113.10           PING       yavaş, min/ort/maks 251.3/312.4/402.8 ms (eşik 200)
 [ OK ]  pardus         pardus.org.tr          DNS        193.140.63.90 (DNS 8.8.8.8, 24 ms)
-[HATA]  pardus         pardus.org.tr          PING       yanıt yok
+[ !! ]  pardus         pardus.org.tr          PING       yanıt yok, ping engelli olabilir (TCP bağlantısı kuruldu)
 [ OK ]  pardus         pardus.org.tr          PORT 443   açık
 [HATA]  olmayan-alan   olmayan.invalid        DNS        isim çözülemedi (NXDOMAIN, DNS 8.8.8.8)
 [ -- ]  olmayan-alan   olmayan.invalid        PING       isim çözülemedi
 [ OK ]  github-web     github.com             HTTPS      200, 591 ms
 [ OK ]  github-web     github.com             SSL        geçerli, 44 gün kaldı (bitiş 2027-01-28)
 
-Özet: 10 başarılı, 1 yavaş, 3 başarısız, 5 atlandı
+Özet: 10 başarılı, 1 yavaş, 1 uyarı, 2 başarısız, 5 atlandı
 ```
 
 Web adreslerinde karşılaşılabilecek diğer sonuçlar:
@@ -251,7 +253,7 @@ Erişim geçmişi: son 7 gün, 97 rapor (/home/kullanici/pardus-ag-tanilama/rapo
 SUNUCU           ERİŞİM  ÖLÇÜM  ORT. PING KESİNTİ  SON KESİNTİ
 google-dns       100.0%     97    22.3 ms       0  -
 pardus            94.8%     97          -       2  14.12 12:36 → 14:06 (1 sa 30 dk)
-yerel-ssh         95.9%     97     0.1 ms       1  14.12 16:06'dan beri sürüyor (1 sa 30 dk)
+yerel-ssh         95.9%     97     0.1 ms       1  14.12 16:06 → sürüyor (1 sa 30 dk)
 
 ERİŞİM: sorunsuz ölçümlerin oranı · KESİNTİ: art arda başarısız ölçüm dizisi sayısı
 ```
@@ -263,18 +265,18 @@ Raporun sunucu özeti ve önceki rapora göre değişiklikler bölümü:
   google-dns     8.8.8.8                BAŞARILI
   uzak-sunucu    203.0.113.10           YAVAŞ (PING ort. 312.4 ms)
   cloudflare     1.1.1.1                BAŞARILI
-  pardus         pardus.org.tr          BAŞARISIZ (PING)
+  pardus         pardus.org.tr          UYARI (ping engelli)
   yerel-ssh      127.0.0.1              BAŞARISIZ (PORT 22)
   olmayan-alan   olmayan.invalid        BAŞARISIZ (DNS)
   magaza         magaza.ornek.com       UYARI (SSL bitişine 9 gün)
 
-  7 sunucudan 4 tanesi erişilebilir, 3 tanesinde sorun var.
+  7 sunucudan 5 tanesi erişilebilir, 2 tanesinde sorun var.
   Erişilebilenlerden 1 tanesi yavaş (ortalama ping eşiği aşıyor).
-  Erişilebilenlerden 1 tanesinde uyarı var (yavaş web yanıtı ya da bitmek üzere olan sertifika).
+  Erişilebilenlerden 2 tanesinde uyarı var (ping engelli, yavaş web yanıtı ya da bitmek üzere olan sertifika).
 
 == Önceki Rapora Göre Değişiklikler ==
   Önceki rapor: rapor-20261211-103329.txt
-  - pardus: BAŞARILI → BAŞARISIZ (PING)
+  - cloudflare: BAŞARILI → BAŞARISIZ (PING)
   - yerel-ssh: BAŞARISIZ (PORT 22) → BAŞARILI
   - olmayan-alan: listeye eklendi (BAŞARISIZ (DNS))
 ```
@@ -426,14 +428,14 @@ Satır numaraları bu sürümdeki kodu gösterir; bağlantılar ilgili satırı 
 | --- | --- | --- |
 | 1 | Üç çalışma kipi, parametreyle seçim | Kip seçimi `case`: [agtani.sh:132](agtani.sh#L132) (`--gui` [133](agtani.sh#L133), `--tui` [158](agtani.sh#L158), CLI [167](agtani.sh#L167)'ten itibaren) · GUI: yad [ui/yad.sh:673](ui/yad.sh#L673) (seçim [agtani.sh:38](agtani.sh#L38)), Zenity [ui/gui.sh:357](ui/gui.sh#L357) · TUI: [ui/tui.sh:286](ui/tui.sh#L286) |
 | 2 | Cron ile zamanlama | Ekle: [lib/cron.sh:36](lib/cron.sh#L36) (cron satırı [46](lib/cron.sh#L46)) · Kaldır: [lib/cron.sh:59](lib/cron.sh#L59) · Durum: [lib/cron.sh:77](lib/cron.sh#L77) |
-| 3 | Tarihli log (`>>`, `2>>`) | `log_yaz`: [lib/common.sh:37](lib/common.sh#L37), `>>` [47](lib/common.sh#L47) · `2>>` örnekleri: [lib/core.sh:91](lib/core.sh#L91), [lib/core.sh:612](lib/core.sh#L612), [lib/cron.sh:30](lib/cron.sh#L30) |
-| 4 | En az 3 fonksiyon | 172 fonksiyon; örn. `ip_gecerli_mi` [lib/core.sh:11](lib/core.sh#L11), `sunucu_kontrol` [lib/core.sh:271](lib/core.sh#L271), `rapor_olustur` [lib/rapor.sh:115](lib/rapor.sh#L115) |
-| 5 | `if`, `case`, döngü | `if`/`elif`: [lib/common.sh:141](lib/common.sh#L141)-[151](lib/common.sh#L151) · `case`: [agtani.sh:132](agtani.sh#L132), [lib/core.sh:584](lib/core.sh#L584) · `while read`: [lib/core.sh:541](lib/core.sh#L541) · `for`: [lib/core.sh:314](lib/core.sh#L314), sihirbaz adımları [lib/sihirbaz.sh:134](lib/sihirbaz.sh#L134) |
-| 6 | Bash dizisi | [lib/common.sh:31](lib/common.sh#L31) (`AYAR_ANAHTARLARI`), ilişkisel dizi [lib/common.sh:175](lib/common.sh#L175) (`PAKET_ADI`), diziye ekleme [lib/common.sh:201](lib/common.sh#L201), satırdan dizi [lib/core.sh:557](lib/core.sh#L557), sihirbaz adım dizisi [lib/sihirbaz.sh:10](lib/sihirbaz.sh#L10) ve ilişkisel diziler [lib/sihirbaz.sh:12](lib/sihirbaz.sh#L12), [23](lib/sihirbaz.sh#L23), izinli portlar için `local -A` [lib/core.sh:644](lib/core.sh#L644) |
-| 7 | En az 3 komutluk pipe zinciri | `ss \| awk \| sed \| sort`: [lib/core.sh:612](lib/core.sh#L612)-[620](lib/core.sh#L620) · `resolvectl \| grep \| sort`: [lib/core.sh:109](lib/core.sh#L109)-[111](lib/core.sh#L111) · `printf \| grep \| sort \| tail` (önceki rapor): [lib/rapor.sh:84](lib/rapor.sh#L84) |
-| 8 | Düzenli ifade (grep / sed / awk) | IPv4 `=~`: [lib/core.sh:13](lib/core.sh#L13) · alan adı: [lib/core.sh:42](lib/core.sh#L42) · `grep -oE`: [lib/core.sh:110](lib/core.sh#L110) · `grep -E` + `sed -E` ayar satırları: [lib/common.sh:149](lib/common.sh#L149)-[150](lib/common.sh#L150) · ping istatistiklerini ayıklayan `awk` (`match`, `printf`): [lib/core.sh:245](lib/core.sh#L245) · rapor özetini ayıklayan `awk`: [lib/rapor.sh:55](lib/rapor.sh#L55) · `dig` çıktısından DNS sunucusu ve süreyi ayıklayan `awk`: [lib/core.sh:218](lib/core.sh#L218), yalnızca IP satırını seçen `grep -E`: [lib/core.sh:196](lib/core.sh#L196) |
+| 3 | Tarihli log (`>>`, `2>>`) | `log_yaz`: [lib/common.sh:37](lib/common.sh#L37), `>>` [47](lib/common.sh#L47) · `2>>` örnekleri: [lib/core.sh:91](lib/core.sh#L91), [lib/core.sh:646](lib/core.sh#L646), [lib/cron.sh:30](lib/cron.sh#L30) |
+| 4 | En az 3 fonksiyon | 174 fonksiyon; örn. `ip_gecerli_mi` [lib/core.sh:11](lib/core.sh#L11), `sunucu_kontrol` [lib/core.sh:272](lib/core.sh#L272), `rapor_olustur` [lib/rapor.sh:116](lib/rapor.sh#L116) |
+| 5 | `if`, `case`, döngü | `if`/`elif`: [lib/common.sh:141](lib/common.sh#L141)-[151](lib/common.sh#L151) · `case`: [agtani.sh:132](agtani.sh#L132), [lib/core.sh:618](lib/core.sh#L618) · `while read`: [lib/core.sh:575](lib/core.sh#L575) · `for`: [lib/core.sh:315](lib/core.sh#L315), sihirbaz adımları [lib/sihirbaz.sh:134](lib/sihirbaz.sh#L134) |
+| 6 | Bash dizisi | [lib/common.sh:31](lib/common.sh#L31) (`AYAR_ANAHTARLARI`), ilişkisel dizi [lib/common.sh:175](lib/common.sh#L175) (`PAKET_ADI`), diziye ekleme [lib/common.sh:201](lib/common.sh#L201), satırdan dizi [lib/core.sh:591](lib/core.sh#L591), sihirbaz adım dizisi [lib/sihirbaz.sh:10](lib/sihirbaz.sh#L10) ve ilişkisel diziler [lib/sihirbaz.sh:12](lib/sihirbaz.sh#L12), [23](lib/sihirbaz.sh#L23), izinli portlar için `local -A` [lib/core.sh:678](lib/core.sh#L678) |
+| 7 | En az 3 komutluk pipe zinciri | `ss \| awk \| sed \| sort`: [lib/core.sh:646](lib/core.sh#L646)-[654](lib/core.sh#L654) · `resolvectl \| grep \| sort`: [lib/core.sh:109](lib/core.sh#L109)-[111](lib/core.sh#L111) · `printf \| grep \| sort \| tail` (önceki rapor): [lib/rapor.sh:85](lib/rapor.sh#L85) |
+| 8 | Düzenli ifade (grep / sed / awk) | IPv4 `=~`: [lib/core.sh:13](lib/core.sh#L13) · alan adı: [lib/core.sh:42](lib/core.sh#L42) · `grep -oE`: [lib/core.sh:110](lib/core.sh#L110) · `grep -E` + `sed -E` ayar satırları: [lib/common.sh:149](lib/common.sh#L149)-[150](lib/common.sh#L150) · ping istatistiklerini ayıklayan `awk` (`match`, `printf`): [lib/core.sh:246](lib/core.sh#L246) · rapor özetini ayıklayan `awk`: [lib/rapor.sh:56](lib/rapor.sh#L56) · `dig` çıktısından DNS sunucusu ve süreyi ayıklayan `awk`: [lib/core.sh:219](lib/core.sh#L219), yalnızca IP satırını seçen `grep -E`: [lib/core.sh:197](lib/core.sh#L197) |
 | 9 | Ayar dosyası / ortam değişkeni | `ayarlari_yukle`: [lib/common.sh:137](lib/common.sh#L137) (`AGTANI_AYAR` [138](lib/common.sh#L138), `AGTANI_<AYAR>` [159](lib/common.sh#L159)) · doğrulama `ayar_ata`: [lib/common.sh:95](lib/common.sh#L95) (`BILDIRIM` regex [111](lib/common.sh#L111)) · [agtani.conf](agtani.conf) |
-| 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | Çıkış kodları: [lib/common.sh:12](lib/common.sh#L12)-[14](lib/common.sh#L14) · `hata_ver`: [lib/common.sh:52](lib/common.sh#L52) · bağımlılık: [lib/common.sh:196](lib/common.sh#L196) · yetki: [lib/common.sh:214](lib/common.sh#L214), [lib/core.sh:535](lib/core.sh#L535) · girdi doğrulama: [lib/core.sh:551](lib/core.sh#L551), [lib/core.sh:559](lib/core.sh#L559) · `pipefail`: [agtani.sh:8](agtani.sh#L8) |
+| 10 | Hata kontrolü (çıkış kodu, bağımlılık, yetki, hatalı girdi) | Çıkış kodları: [lib/common.sh:12](lib/common.sh#L12)-[14](lib/common.sh#L14) · `hata_ver`: [lib/common.sh:52](lib/common.sh#L52) · bağımlılık: [lib/common.sh:196](lib/common.sh#L196) · yetki: [lib/common.sh:214](lib/common.sh#L214), [lib/core.sh:569](lib/core.sh#L569) · girdi doğrulama: [lib/core.sh:585](lib/core.sh#L585), [lib/core.sh:593](lib/core.sh#L593) · `pipefail`: [agtani.sh:8](agtani.sh#L8) |
 
 **Ek özellik:** İnternet sorunu tanılama sihirbazı. `--sihirbaz` [agtani.sh:179](agtani.sh#L179) ·
 adımları çalıştıran döngü [lib/sihirbaz.sh:131](lib/sihirbaz.sh#L131) · ping'i engelleyen ağlar için
@@ -441,14 +443,14 @@ TCP 443 denemesi [lib/sihirbaz.sh:78](lib/sihirbaz.sh#L78) · adım fonksiyonu a
 [lib/sihirbaz.sh:141](lib/sihirbaz.sh#L141).
 
 **Ek özellik:** Rapor karşılaştırma ve masaüstü bildirimi. İki özeti eşleştiren `awk` (iki dosya,
-`NR == FNR`): [lib/rapor.sh:69](lib/rapor.sh#L69) · bir önceki raporu bulma: [lib/rapor.sh:82](lib/rapor.sh#L82) ·
-bildirim kararı: [lib/rapor.sh:99](lib/rapor.sh#L99) · `notify-send` / `gdbus` ve cron'da D-Bus adresi:
+`NR == FNR`): [lib/rapor.sh:70](lib/rapor.sh#L70) · bir önceki raporu bulma: [lib/rapor.sh:83](lib/rapor.sh#L83) ·
+bildirim kararı: [lib/rapor.sh:100](lib/rapor.sh#L100) · `notify-send` / `gdbus` ve cron'da D-Bus adresi:
 [lib/common.sh:232](lib/common.sh#L232).
 
 **Ek özellik:** Ping gecikme istatistikleri. En düşük / ortalama / en yüksek gecikme ve paket kaybı:
-[lib/core.sh:239](lib/core.sh#L239) · ondalık gecikmeyi eşikle karşılaştırma (Bash ondalık sayı
-karşılaştıramadığı için `awk`): [lib/core.sh:259](lib/core.sh#L259) · yavaş işaretleme:
-[lib/core.sh:303](lib/core.sh#L303) · özete yansıması: [lib/rapor.sh:19](lib/rapor.sh#L19).
+[lib/core.sh:240](lib/core.sh#L240) · ondalık gecikmeyi eşikle karşılaştırma (Bash ondalık sayı
+karşılaştıramadığı için `awk`): [lib/core.sh:260](lib/core.sh#L260) · yavaş işaretleme:
+[lib/core.sh:304](lib/core.sh#L304) · özete yansıması: [lib/rapor.sh:19](lib/rapor.sh#L19).
 
 **Ek özellik:** yad ile grafik arayüz. Ana panel: [ui/yad.sh:646](ui/yad.sh#L646) · sunucu başına özet
 ve gecikme çubuğu (`awk`): [ui/yad.sh:241](ui/yad.sh#L241) · ekranların ayrı süreçte açılması:
@@ -456,24 +458,24 @@ ve gecikme çubuğu (`awk`): [ui/yad.sh:241](ui/yad.sh#L241) · ekranların ayr�
 
 **Ek özellik:** İzin dışı port uyarısı. İzinli port listesinin doğrulanması:
 [lib/common.sh:73](lib/common.sh#L73) · izinli portların ilişkisel diziye konması:
-[lib/core.sh:654](lib/core.sh#L654) · yerel adres ve geçici UDP aralığı ayrımı:
-[lib/core.sh:624](lib/core.sh#L624), [665](lib/core.sh#L665).
+[lib/core.sh:688](lib/core.sh#L688) · yerel adres ve geçici UDP aralığı ayrımı:
+[lib/core.sh:658](lib/core.sh#L658), [699](lib/core.sh#L699).
 
 **Ek özellik:** Web ve SSL sertifikası kontrolü. Web adresini parçalara ayıran düzenli ifade:
-[lib/core.sh:62](lib/core.sh#L62) · HTTP isteği (`curl -w`): [lib/core.sh:346](lib/core.sh#L346) ·
-durum koduna göre `case`: [lib/core.sh:440](lib/core.sh#L440) · sertifikayı alma ve doğrulama
-(`openssl s_client`, doğrulama kodunu ayıklayan `sed`): [lib/core.sh:374](lib/core.sh#L374),
-[391](lib/core.sh#L391) · bitiş tarihinden kalan gün (`date -d`): [lib/core.sh:397](lib/core.sh#L397) ·
-web kontrolü: [lib/core.sh:422](lib/core.sh#L422), listede web adresi: [lib/core.sh:495](lib/core.sh#L495) ·
-`/etc/hosts`'taki adlar: [lib/core.sh:204](lib/core.sh#L204) · UYARI'nın rapor özetine yansıması:
+[lib/core.sh:62](lib/core.sh#L62) · HTTP isteği (`curl -w`): [lib/core.sh:347](lib/core.sh#L347) ·
+durum koduna göre `case`: [lib/core.sh:441](lib/core.sh#L441) · sertifikayı alma ve doğrulama
+(`openssl s_client`, doğrulama kodunu ayıklayan `sed`): [lib/core.sh:375](lib/core.sh#L375),
+[392](lib/core.sh#L392) · bitiş tarihinden kalan gün (`date -d`): [lib/core.sh:398](lib/core.sh#L398) ·
+web kontrolü: [lib/core.sh:423](lib/core.sh#L423), listede web adresi: [lib/core.sh:518](lib/core.sh#L518) ·
+`/etc/hosts`'taki adlar: [lib/core.sh:205](lib/core.sh#L205) · UYARI'nın rapor özetine yansıması:
 [lib/rapor.sh:27](lib/rapor.sh#L27).
 
 **Ek özellik:** Erişim geçmişi. `--gecmis`: [agtani.sh:187](agtani.sh#L187) · rapordan sonra geçmişe
-ekleme: [lib/rapor.sh:176](lib/rapor.sh#L176) · sunucu durumunu öncelik dizisiyle (ilişkisel dizi) belirleyen
+ekleme: [lib/rapor.sh:177](lib/rapor.sh#L177) · sunucu durumunu öncelik dizisiyle (ilişkisel dizi) belirleyen
 `awk`: [lib/gecmis.sh:18](lib/gecmis.sh#L18), [22](lib/gecmis.sh#L22) · eski ölçümleri silme:
 [lib/gecmis.sh:40](lib/gecmis.sh#L40), [59](lib/gecmis.sh#L59) · erişilebilirlik ve kesinti hesabı (art arda
 başarısız ölçümler): [lib/gecmis.sh:84](lib/gecmis.sh#L84), [95](lib/gecmis.sh#L95) · tablo:
-[lib/gecmis.sh:138](lib/gecmis.sh#L138).
+[lib/gecmis.sh:144](lib/gecmis.sh#L144).
 
 ## Test
 
@@ -495,6 +497,9 @@ başarısız ölçümler): [lib/gecmis.sh:84](lib/gecmis.sh#L84), [95](lib/gecmi
   reddedildi), olmayan alan adı (web kontrolleri atlanıyor), http → https yönlendirmesi, başka bir ada
   verilmiş sertifika (`wrong.host.badssl.com`), hatalı web adresleri ve port (satır uyarılıp atlanıyor);
   düşük `SERTIFIKA_GUN` ve `HTTP_ESIK` ile UYARI durumu, raporda `BAŞARILI → UYARI` değişikliği denendi.
+- **Ping engeli:** ping'e yanıt vermeyen ama 80/443 portları açık `pardus.org.tr` uyarı olarak, ping ve
+  portu birlikte yanıtsız bir adres (`10.255.255.1`) başarısız olarak işaretleniyor; yalnızca ping engelli
+  sunucular varken çıkış kodu 0, raporda `UYARI (ping engelli)`, geçmişte %100 erişilebilir.
 - **Erişim geçmişi:** iki günlük, 30 dakika aralıklı yapay bir geçmişle (bir sunucuda iki kesinti, birinde
   hâlâ süren kesinti, 40 gün önceki eski bir ölçüm) yüzde, ortalama gecikme ve kesinti süreleri elle
   hesaplananla karşılaştırıldı; 1 / 7 / 60 günlük süre seçimi, eski ölçümün raporla silinmesi, boş geçmiş,
