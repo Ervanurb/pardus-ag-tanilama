@@ -24,6 +24,8 @@ SURUM="0.1.0"
 source "$PROJE_DIZINI/lib/common.sh"
 # shellcheck source=lib/core.sh
 source "$PROJE_DIZINI/lib/core.sh"
+# shellcheck source=lib/web.sh
+source "$PROJE_DIZINI/lib/web.sh"
 # shellcheck source=lib/rapor.sh
 source "$PROJE_DIZINI/lib/rapor.sh"
 # shellcheck source=lib/gecmis.sh
