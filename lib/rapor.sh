@@ -28,6 +28,7 @@ sunucu_ozeti() {
             durum[$1] = "UYARI"
             # "SSL bitişine 9 gün" ya da "HTTPS yavaş yanıt"
             if ($3 == "SSL" && match($5, /^-?[0-9]+ gün/)) neden[$1] = "SSL bitişine " substr($5, RSTART, RLENGTH)
+            else if ($3 == "PING") neden[$1] = "ping engelli"
             else neden[$1] = $3 " yavaş yanıt"
         }
         END {
@@ -42,7 +43,7 @@ sunucu_ozeti() {
             printf "\n  %d sunucudan %d tanesi erişilebilir, %d tanesinde sorun var.\n",
                    adet, basarili, basarisiz
             if (yavas) printf "  Erişilebilenlerden %d tanesi yavaş (ortalama ping eşiği aşıyor).\n", yavas
-            if (uyari) printf "  Erişilebilenlerden %d tanesinde uyarı var (yavaş web yanıtı ya da bitmek üzere olan sertifika).\n", uyari
+            if (uyari) printf "  Erişilebilenlerden %d tanesinde uyarı var (ping engelli, yavaş web yanıtı ya da bitmek üzere olan sertifika).\n", uyari
         }'
 }
 

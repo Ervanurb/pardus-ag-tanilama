@@ -167,8 +167,9 @@ ag_bilgisi_goster() {
 # Kontrol fonksiyonları sonucu sekmeyle ayrılmış tek bir satır olarak yazar:
 #   ad <TAB> adres <TAB> kontrol <TAB> sonuç <TAB> ayrıntı
 # sonuç: BASARILI, YAVAS, UYARI, BASARISIZ ya da ATLANDI. YAVAS erişilebilir ama ortalama ping
-# gecikmesi YAVAS_ESIK'i aşmış demektir. UYARI web kontrolündendir: HTTP yanıtı HTTP_ESIK'ten
-# yavaş ya da SSL sertifikasının bitmesine SERTIFIKA_GUN'den az kalmış. İkisi de başarısızlık sayılmaz.
+# gecikmesi YAVAS_ESIK'i aşmış demektir. UYARI: HTTP yanıtı HTTP_ESIK'ten yavaş, SSL sertifikasının
+# bitmesine SERTIFIKA_GUN'den az kalmış ya da ping yanıtı yok ama TCP bağlantısı kurulabiliyor
+# (ping engelli). İkisi de başarısızlık sayılmaz.
 # Ekran, rapor ve arayüzler bu satırları
 # kendi biçimlerinde gösterir; kontrol kodu tek bir yerde kalır.
 
@@ -489,10 +490,43 @@ web_kontrol() {
     return "$basarisiz_var"
 }
 
-# Bir hedefi kontrol eder. Hedef web adresiyse (http:// ya da https://) önce makine adı
-# DNS, ping ve port kontrolünden geçer, ardından web kontrolü yapılır.
+# Bir hedefin sonuç satırlarını (stdin) yorumlar: ping yanıtı yok ama aynı sunucuya port ya da
+# web bağlantısı kurulabildiyse sunucu çalışıyordur, ping'i engelleyen bir güvenlik duvarı vardır
+# (ör. pardus.org.tr). Bu durumda PING satırı başarısız değil uyarı olur.
+# Yorumlanmış satırları yazar; hâlâ başarısız bir kontrol varsa 1 döner.
+ping_sonucunu_yorumla() {
+    awk -F'\t' -v OFS='\t' '
+        { satir[++n] = $0; kontrol[n] = $3; sonuc[n] = $4 }
+        ($3 ~ /^PORT / && $4 == "BASARILI") || ($3 ~ /^HTTPS?$/ && ($4 == "BASARILI" || $4 == "UYARI")) { baglanti = 1 }
+        END {
+            for (i = 1; i <= n; i++) {
+                if (baglanti && kontrol[i] == "PING" && sonuc[i] == "BASARISIZ") {
+                    split(satir[i], a, "\t")
+                    a[4] = "UYARI"; a[5] = "yanıt yok, ping engelli olabilir (TCP bağlantısı kuruldu)"
+                    satir[i] = a[1] OFS a[2] OFS a[3] OFS a[4] OFS a[5]
+                    sonuc[i] = "UYARI"
+                }
+                print satir[i]
+                if (sonuc[i] == "BASARISIZ") basarisiz = 1
+            }
+            exit basarisiz
+        }'
+}
+
+# Bir hedefi kontrol eder; ping'i engelleyen sunucular ping_sonucunu_yorumla ile ayrılır.
 # Kullanım: hedef_kontrol <ad> <adres ya da web adresi> [port...]
 hedef_kontrol() {
+    local satirlar
+    # Boru yerine değişken: pipefail açıkken boru, kontrolün kendi çıkış kodunu (ping başarısız = 1)
+    # döndürürdü; sonucu yalnızca yorumlanmış satırlar belirlemeli.
+    satirlar="$(hedef_kontrollerini_calistir "$@")"
+    ping_sonucunu_yorumla <<< "$satirlar"
+}
+
+# Hedefin bütün kontrollerini çalıştırır. Hedef web adresiyse (http:// ya da https://) önce makine
+# adı DNS, ping ve port kontrolünden geçer, ardından web kontrolü yapılır.
+# Kullanım: hedef_kontrollerini_calistir <ad> <adres ya da web adresi> [port...]
+hedef_kontrollerini_calistir() {
     local ad="$1" hedef="$2"
     shift 2
     local sema makine port yol kod=0
