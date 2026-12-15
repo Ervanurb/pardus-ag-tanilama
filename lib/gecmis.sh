@@ -118,13 +118,19 @@ kisa_tarih() {
     echo "${1:8:2}.${1:5:2} ${1:11:5}"
 }
 
-# Son kesintiyi tek satırda yazar: "12.12 03:10 → 03:40 (30 dk)", "14.12 09:00'dan beri sürüyor (2 sa 5 dk)".
+# Son kesintiyi tek satırda yazar: "12.12 03:10 → 03:40 (30 dk)", "14.12 09:00 → sürüyor (2 sa 5 dk)".
+# Saate ek getirilmez ("09:00'dan"): doğru ek saate göre değişir ("16:28'den").
 # Kullanım: kesinti_metni <baş> <son> <saniye>
 kesinti_metni() {
     local bas="$1" bit="$2" sure="$3"
     [[ -n "$bas" ]] || { echo "-"; return; }
     if [[ "$bit" == "sürüyor" ]]; then
-        echo "$(kisa_tarih "$bas")'dan beri sürüyor ($(sure_metni "$sure"))"
+        # Tek ölçümde kesinti başladıysa süresi henüz bilinmez
+        if (( sure == 0 )); then
+            echo "$(kisa_tarih "$bas") → sürüyor (son ölçüm)"
+        else
+            echo "$(kisa_tarih "$bas") → sürüyor ($(sure_metni "$sure"))"
+        fi
     elif [[ "${bit:0:10}" == "${bas:0:10}" ]]; then
         # Aynı gün bittiyse bitiş için yalnızca saat yazılır
         echo "$(kisa_tarih "$bas") → ${bit:11:5} ($(sure_metni "$sure"))"
