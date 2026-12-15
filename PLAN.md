@@ -22,6 +22,7 @@ pardus-ag-tanilama/
 ├─ lib/
 │  ├─ common.sh       # log, hata, ayar okuma, bağımlılık ve yetki kontrolü
 │  ├─ core.sh         # ağ işlevleri (Faz 2)
+│  ├─ web.sh          # web adresi ve SSL sertifikası kontrolleri (ek özellik)
 │  ├─ rapor.sh        # tarihli rapor, sunucu özeti, önceki raporla karşılaştırma (Faz 3)
 │  ├─ gecmis.sh       # erişim geçmişi: CSV'ye ekleme, erişilebilirlik ve kesinti hesabı
 │  ├─ arayuz.sh       # TUI ve GUI'nin ortak yardımcıları (Faz 5)
