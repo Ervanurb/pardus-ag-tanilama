@@ -308,7 +308,7 @@ yad_kontrol_sonucu_goster() {
         ozet="<span foreground=\"$RENK_KIRMIZI\"><big><b>✘ $toplam sunucudan $sorunlu tanesinde sorun var.</b></big></span>"
     fi
     (( yavas > 0 )) && ozet+=$'\n'"<span foreground=\"$RENK_TURUNCU\">⚠ $yavas sunucu yavaş (ortalama gecikme $YAVAS_ESIK ms eşiğini aşıyor).</span>"
-    (( uyari > 0 )) && ozet+=$'\n'"<span foreground=\"$RENK_TURUNCU\">⚠ $uyari sunucuda web uyarısı var (yanıt $HTTP_ESIK ms'den yavaş ya da sertifikanın bitmesine $SERTIFIKA_GUN günden az kalmış).</span>"
+    (( uyari > 0 )) && ozet+=$'\n'"<span foreground=\"$RENK_TURUNCU\">⚠ $uyari sunucuda uyarı var (ping engelli, web yanıtı $HTTP_ESIK ms'den yavaş ya da sertifikanın bitmesine $SERTIFIKA_GUN günden az kalmış).</span>"
     ozet+=$'\n'"<small>Gecikme çubuğu, ortalama gecikmenin yavaşlık eşiğine oranıdır.</small>$(yad_uyari_metni)"
 
     while true; do
