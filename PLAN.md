@@ -102,7 +102,7 @@ o tablo en son (Faz 6) doldurulur. Kod değişirse README'deki satır numaralar�
 - [x] Pardus sanal makinede bütün kiplerin uçtan uca testi (CLI çıkış kodları, cron, `env -i` ortamı, tr/C locale, TUI ve GUI ekranları)
 - [x] ShellCheck uyarılarının giderilmesi (0.10.0; yanlış uyarılar gerekçeli yorumla kapatıldı)
 - [x] README: tanıtım, kurulum, bağımlılıklar, zorunlu özellikler tablosu (satır numaralı)
-- [ ] Ekran görüntüleri `docs/` altına (dosya adları `docs/README.md`'de)
+- [x] Ekran görüntüleri `docs/` altına (dosya adları `docs/README.md`'de)
 - [ ] En az 3 dakikalık sesli YouTube videosu, bağlantısı README'ye
 
 ## Commit kuralları

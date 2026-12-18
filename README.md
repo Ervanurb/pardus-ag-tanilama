@@ -285,9 +285,9 @@ Raporun sunucu özeti ve önceki rapora göre değişiklikler bölümü:
 
 **Grafik arayüz (yad)**
 
-| Ana panel | Sunucu kontrolü (ilerleme) | Sonuç (renkli tablo) |
+| Ana panel | Sunucu kontrolü (liste ya da tek sunucu) | Sonuç (renkli tablo, gecikme çubukları) |
 | --- | --- | --- |
-| ![GUI ana menü](docs/gui-ana-menu.png) | ![GUI ilerleme](docs/gui-ilerleme.png) | ![GUI sonuç](docs/gui-sonuc.png) |
+| ![GUI ana menü](docs/gui-ana-menu.png) | ![GUI sunucu kontrolü formu](docs/gui-sunucu-formu.png) | ![GUI sonuç](docs/gui-sonuc.png) |
 
 **Terminal arayüzü (whiptail)**
 

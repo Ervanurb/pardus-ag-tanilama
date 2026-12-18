@@ -5,7 +5,7 @@ Ana README'deki görseller bu klasörden okunur. Dosya adları:
 | Dosya | İçerik |
 | --- | --- |
 | `gui-ana-menu.png` | `./agtani.sh --gui` ana panel (yad) |
-| `gui-ilerleme.png` | Sunucu kontrolü sırasında ilerleme çubuğu |
+| `gui-sunucu-formu.png` | Sunucu kontrolü formu: liste dosyası ya da tek sunucu seçimi |
 | `gui-sonuc.png` | Sunucu kontrolü sonucu: renkli tablo ve gecikme çubukları |
 | `tui-ana-menu.png` | `./agtani.sh --tui` ana menü |
 | `tui-kontrol.png` | TUI sunucu kontrolü sonucu |
