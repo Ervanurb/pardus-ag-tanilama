@@ -12,7 +12,7 @@ Araç üç kipte çalışır: **grafik arayüz** (yad; kurulu değilse Zenity), 
 > BLM0365 Linux Araçları ve Kabuk Programlama dersi, 2026-2027 Güz dönemi projesi.
 > Seçilen modül: **3.6 Ağ Tanılama Aracı**. Geliştirme süreci: [PLAN.md](PLAN.md)
 
-**Tanıtım videosu:** _(bağlantı eklenecek)_
+**Tanıtım videosu:** [YouTube'da izle](https://youtu.be/-XJHg73ULB8) (kurulum, komut satırı, terminal arayüzü ve grafik arayüz)
 
 ## İçindekiler
 
